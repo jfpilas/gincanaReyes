@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La gincana de los Reyes Magos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root{--cielo:#5c94fc;--cielo2:#a9d4ff;--panel:#1b2a6b;--oro:#fcd23a;--rojo:#e4412d;--verde:#7b3fb0;--gris:#8c93a8;--negro:#101018}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:'VT323',monospace;font-size:24px;line-height:1.25;color:#fff;min-height:100vh;padding:16px 12px 70px;background:radial-gradient(1.5px 1.5px at 20px 30px,#fff,transparent),radial-gradient(1.5px 1.5px at 90px 80px,#fcd23a,transparent),linear-gradient(#0a1038,#2b2a7a 55%,#7a3b86);background-size:130px 110px,130px 110px,100% 100%;background-attachment:fixed;overflow-x:hidden}
+  .pixel{font-family:'Press Start 2P',monospace}
+  .oculto{display:none!important}
+  .juego{max-width:640px;margin:0 auto}
+  .caja{background:var(--panel);border:4px solid #fff;border-radius:0;box-shadow:0 0 0 4px var(--negro),8px 8px 0 4px rgba(0,0,0,.3)}
+  body.crt::after{content:"";position:fixed;inset:0;z-index:200;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.14) 0 2px,transparent 2px 4px),radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.35))}
+
+  .hud{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;font-size:11px;line-height:1.8;margin:6px 4px 26px}
+  .hud b{color:var(--oro);font-weight:400}
+  .moneda{display:inline-block;width:12px;height:12px;background:var(--oro);border:2px solid #b98a00;border-radius:50%;vertical-align:-2px;margin-right:4px}
+  .mini{font-family:'VT323',monospace;font-size:20px;background:var(--negro);color:#fff;border:2px solid #fff;padding:2px 10px;cursor:pointer;border-radius:0}
+  h1{font-size:clamp(18px,5.5vw,28px);line-height:1.4;text-align:center;margin:0 0 6px;text-shadow:4px 4px 0 var(--negro);cursor:default}
+  .sub{text-align:center;margin:0 0 24px;font-size:26px;text-shadow:2px 2px 0 var(--negro)}
+
+  .mapa{padding:26px 10px 14px}
+  .fila{display:flex;justify-content:space-around;position:relative;padding:50px 0 10px}
+  .fila+.fila{margin-top:6px}
+  .fila::before{content:"";position:absolute;left:8%;right:8%;top:76px;border-top:4px dotted rgba(255,255,255,.55)}
+  .nodo-wrap{position:relative;display:flex;flex-direction:column;align-items:center;z-index:1}
+  .nodo{width:52px;height:52px;border:4px solid var(--negro);background:var(--gris);color:#fff;font-family:'Press Start 2P',monospace;font-size:14px;padding:0;border-radius:0;cursor:default;box-shadow:inset -4px -4px 0 rgba(0,0,0,.28),inset 4px 4px 0 rgba(255,255,255,.3)}
+  .nodo.actual{background:var(--oro);color:var(--negro);animation:bote 1s steps(2) infinite;cursor:pointer}
+  .nodo.hecho{background:var(--verde);cursor:pointer}
+  .nodo.sel{outline:4px solid #fff;outline-offset:2px}
+  .nodo:focus-visible{outline:4px solid #fff;outline-offset:3px}
+  @keyframes bote{50%{transform:translateY(-6px)}}
+  .pareja{position:absolute;top:-50px;left:50%;display:flex;gap:2px;pointer-events:none;animation:bote2 1s steps(2) infinite}
+  .pareja svg{width:24px;height:31px}
+  @keyframes bote2{0%{transform:translate(-50%,0)}50%{transform:translate(-50%,-6px)}100%{transform:translate(-50%,0)}}
+
+  .dialogo{margin-top:30px;padding:20px 20px 22px}
+  .dialogo h2{font-size:13px;line-height:1.6;margin:0 0 12px;color:var(--oro);font-weight:400}
+  .texto{margin:0;min-height:3.8em;white-space:pre-line;font-size:27px}
+  .texto.cursor::after{content:"▌";animation:parp .8s steps(1) infinite}
+  @keyframes parp{50%{opacity:0}}
+  form{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  input{flex:1 1 180px;min-width:0;font-family:'VT323',monospace;font-size:28px;padding:6px 12px;background:var(--negro);color:var(--oro);border:4px solid #fff;border-radius:0;letter-spacing:.06em}
+  input::placeholder{color:rgba(252,210,58,.45)}
+  .btn{font-family:'Press Start 2P',monospace;font-size:12px;padding:14px 16px;cursor:pointer;border-radius:0;background:var(--rojo);color:#fff;border:4px solid var(--negro);box-shadow:inset -4px -4px 0 rgba(0,0,0,.3),inset 4px 4px 0 rgba(255,255,255,.3)}
+  .btn.azul{background:#2d6fd6}
+  .btn:active{transform:translateY(3px)}
+  input:focus-visible,.btn:focus-visible,.mini:focus-visible{outline:4px solid var(--oro);outline-offset:2px}
+  .error{margin:10px 0 0;min-height:1.3em;color:#ff9a8f}
+  .tiembla{animation:tiembla .4s steps(8)}
+  @keyframes tiembla{25%,75%{transform:translateX(-8px)}50%{transform:translateX(8px)}}
+  .opciones{display:grid;gap:10px;margin-top:16px}
+  .opciones .btn{text-align:left;font-size:11px;line-height:1.6;background:#2d6fd6}
+  .ayuda{margin-top:12px;color:var(--oro)}
+  .jefe{margin:0 0 16px;font-size:10px;line-height:1.8}
+  .vida{height:18px;border:4px solid #fff;background:var(--negro);margin-top:6px}
+  .vida i{display:block;height:100%;width:100%;background:var(--rojo);transition:width .9s steps(12)}
+
+  .album{margin-top:30px;padding:18px 14px}
+  .album h2{font-size:12px;font-weight:400;margin:0 0 14px;color:var(--oro)}
+  .rejilla{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .foto{aspect-ratio:1;border:3px solid var(--negro);background:var(--negro);color:var(--gris);font-family:'Press Start 2P',monospace;font-size:14px;padding:0;cursor:default;overflow:hidden;border-radius:0}
+  .foto img{width:100%;height:100%;object-fit:cover;display:block}
+  .foto.abierta{cursor:pointer;border-color:#fff}
+
+  .final{margin-top:30px;padding:28px 18px 30px;text-align:center}
+  .win{font-size:clamp(20px,7vw,34px);color:var(--oro);margin:0 0 6px;text-shadow:4px 4px 0 var(--negro);animation:parp 1s steps(1) infinite}
+  .cofre{font-size:56px;margin:6px 0 10px;line-height:1}
+  .final h2{font-size:14px;line-height:1.7;margin:0 0 12px;font-weight:400}
+  .final p{margin:0;font-size:28px;white-space:pre-line}
+  .medallas{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 6px}
+  .medallas span{background:var(--negro);border:3px solid var(--oro);padding:4px 10px;font-size:22px}
+  .suelo{height:30px;margin:60px -12px 0;background:repeating-linear-gradient(90deg,#d9a94a 0 32px,#e2b85c 32px 64px);border-top:6px solid #f3d583;position:relative}
+  .suelo::after{content:"";position:absolute;left:0;right:0;top:100%;height:34px;background:repeating-linear-gradient(90deg,#b8863a 0 32px,#a8782f 32px 64px)}
+  .reiniciar{display:block;margin:60px auto 0;font-family:'VT323',monospace;font-size:20px;background:rgba(0,0,0,.35);color:#fff;border:2px solid rgba(255,255,255,.5);padding:4px 12px;cursor:pointer}
+
+  .pantalla{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+  .intro{z-index:100;text-align:center;background:radial-gradient(1.5px 1.5px at 20px 30px,#fff,transparent),radial-gradient(1.5px 1.5px at 90px 80px,#fcd23a,transparent),linear-gradient(#0b1240,#2b2a7a);background-size:130px 110px,130px 110px,100% 100%}
+  .intro h1{font-size:clamp(22px,7vw,38px);margin-bottom:18px}
+  .intro .msg{max-width:460px;margin:0 auto 24px;font-size:28px}
+  .start{font-size:clamp(14px,4vw,20px);color:var(--oro);background:none;border:0;cursor:pointer;animation:parp 1s steps(1) infinite;padding:12px}
+  .start:disabled{animation:none;color:var(--gris);cursor:not-allowed;font-size:13px;line-height:1.8}
+  .intro>div{position:relative;z-index:1}
+  #pix{position:fixed;inset:0;width:100%;height:100%;z-index:0;image-rendering:pixelated;pointer-events:none;transition:opacity .6s steps(6)}
+  .intro.bloq #iTitulo,.intro.bloq #iMsg,.intro.bloq .estrella,.intro.bloq #bStart{visibility:hidden}
+  .intro.bloq #iCuenta{display:inline-block;background:rgba(0,0,0,.65);padding:14px 16px;border:4px solid #fff}
+  .modal{z-index:90;background:rgba(10,10,40,.85)}
+  .modal .caja{max-width:760px;width:100%;padding:20px;text-align:center}
+  .modal h2{font-size:12px;line-height:1.7;color:var(--oro);font-weight:400;margin:0 0 14px}
+  .modal canvas{width:auto;height:auto;max-width:100%;max-height:62vh;margin:0 auto;border:4px solid #fff;image-rendering:pixelated;display:block}
+  .modal p{margin:14px 0}
+  .creditos{z-index:95;background:radial-gradient(1.5px 1.5px at 20px 30px,#fff,transparent),radial-gradient(1.5px 1.5px at 90px 80px,#fcd23a,transparent),#0a0a2a;background-size:130px 110px,130px 110px,100%;overflow:hidden;display:block}
+  .rodillo{position:absolute;left:0;right:0;top:100%;max-width:560px;margin:0 auto;padding:0 24px;text-align:center;font-size:30px;line-height:1.6;animation:sube linear forwards}
+  .rodillo h3{font-family:'Press Start 2P',monospace;font-size:18px;font-weight:400;color:var(--oro);margin:40px 0}
+  @keyframes sube{to{transform:translateY(calc(-100vh - 100%))}}
+  .saltar{position:fixed;right:14px;bottom:14px;z-index:96}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:150;max-width:90vw;text-align:center;padding:12px 16px;font-size:24px}
+  .confeti{position:fixed;top:-12px;width:10px;height:10px;z-index:160;pointer-events:none;animation:cae linear forwards}
+  @keyframes cae{to{transform:translateY(110vh) rotate(360deg)}}
+  .enigma{margin-top:16px;padding:14px;background:rgba(0,0,0,.28);border:3px dashed var(--oro)}
+  .e-tit{font-size:11px;line-height:1.8;color:var(--oro);margin:0 0 10px}
+  .e-riddle{margin:0;font-size:28px}
+  .codigo{margin:0 0 12px;font-size:34px;letter-spacing:.12em;word-break:break-word;white-space:pre-wrap;text-align:center}
+  .tabla{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+  .par{display:flex;flex-direction:column;align-items:center;min-width:30px;padding:2px 4px;background:var(--negro);border:2px solid #fff}
+  .par b{font-weight:400;color:var(--oro);font-size:20px;line-height:1.15}
+  .par i{font-style:normal;font-size:20px;line-height:1.15}
+  .e-nota{margin:10px 0 0;font-size:20px;opacity:.85}
+  .sopa{display:grid;gap:3px;max-width:420px;margin:0 auto}
+  .celda{aspect-ratio:1;padding:0;font-family:'Press Start 2P',monospace;font-size:clamp(9px,3vw,14px);background:var(--negro);color:#fff;border:2px solid #555;border-radius:0;cursor:pointer}
+  .celda.ini{outline:3px solid var(--oro)}
+  .celda.ok{background:var(--verde);color:#fff}
+  .celda.sec{background:var(--oro);color:var(--negro)}
+  .palabras{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;margin-top:12px;font-size:24px}
+  .palabras .h{text-decoration:line-through;opacity:.5}
+  .e-msg{margin:8px 0 0;text-align:center;color:var(--oro);min-height:1.2em}
+  .estrella{text-align:center;font-size:56px;line-height:1;color:var(--oro);filter:drop-shadow(0 0 16px rgba(252,210,58,.85));animation:brillo 3s ease-in-out infinite}
+  @keyframes brillo{50%{filter:drop-shadow(0 0 30px #fff);transform:scale(1.08)}}
+  .camello{position:absolute;bottom:100%;left:0;font-size:36px;line-height:1;animation:camina 30s linear infinite}
+  @keyframes camina{from{transform:translateX(-60px) scaleX(-1)}to{transform:translateX(calc(100vw + 20px)) scaleX(-1)}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.creditos{overflow:auto}.rodillo{position:relative;top:0;padding-top:30px;padding-bottom:70px}}
+  @media (max-width:420px){.nodo{width:44px;height:44px;font-size:12px}.fila::before{top:72px}.pareja svg{width:20px;height:26px}}
+</style>
+</head>
+<body class="crt">
+
+<div class="pantalla intro" id="intro">
+  <canvas id="pix" class="oculto" aria-hidden="true"></canvas>
+  <div>
+    <div class="estrella" aria-hidden="true">✦</div>
+    <h1 class="pixel" id="iTitulo"></h1>
+    <p class="msg" id="iMsg"></p>
+    <p class="pixel" id="iCuenta" style="font-size:12px;line-height:2;color:#fff"></p>
+    <button class="start pixel" id="bStart" type="button"></button>
+  </div>
+</div>
+
+<div class="juego">
+  <div class="caja hud pixel">
+    <span>JUGADORES<br><b id="jugador"></b></span>
+    <span>REGALOS<br><b><i class="moneda"></i><span id="monedas"></span></b></span>
+    <span>NIVEL<br><b id="nivel"></b></span>
+    <span><button class="mini" id="bSon" type="button" aria-label="Sonido">🔊</button> <button class="mini" id="bCrt" type="button">CRT</button></span>
+  </div>
+
+  <div class="estrella" aria-hidden="true">✦</div>
+  <h1 class="pixel" id="titulo"></h1>
+  <p class="sub" id="subtitulo"></p>
+
+  <div class="caja mapa" id="mapa"></div>
+
+  <div class="caja dialogo" id="dialogo">
+    <div class="jefe pixel oculto" id="jefe"><span id="jefeNombre"></span><div class="vida"><i id="jefeVida"></i></div></div>
+    <h2 class="pixel" id="dTitulo"></h2>
+    <p class="texto" id="dTexto"></p>
+    <div id="dEnigma"></div>
+    <div id="dForm"></div>
+  </div>
+
+  <div class="caja album">
+    <h2 class="pixel">ÁLBUM DE RECUERDOS</h2>
+    <div class="rejilla" id="rejilla"></div>
+  </div>
+
+  <section class="caja final oculto" id="final" aria-live="polite">
+    <p class="win pixel">¡YOU WIN!</p>
+    <div class="cofre" aria-hidden="true">🎁</div>
+    <h2 class="pixel" id="fTitulo"></h2>
+    <p id="fTexto"></p>
+    <div class="medallas" id="medallas"></div>
+    <button class="btn azul" id="bCreditos" type="button" style="margin-top:20px">VER CRÉDITOS</button>
+  </section>
+
+  <div class="suelo" aria-hidden="true"><span class="camello">🐪</span></div>
+  <button class="reiniciar" id="reiniciar" type="button">Reiniciar partida</button>
+</div>
+
+<div class="pantalla modal oculto" id="modal" role="dialog" aria-modal="true">
+  <div class="caja">
+    <h2 class="pixel" id="mTitulo"></h2>
+    <canvas id="mCanvas" width="320" height="220"></canvas>
+    <p id="mTexto"></p>
+    <button class="btn" id="mBtn" type="button">SIGUIENTE ▶</button>
+  </div>
+</div>
+
+<div class="pantalla creditos oculto" id="creditos"><div class="rodillo" id="rodillo"></div><button class="btn saltar" id="bSaltar" type="button">SALTAR ▶</button></div>
+
+<script>
+/* =====================================================================
+   ZONA PARA EDITAR: cambia solo lo que hay dentro de CONFIG
+   ===================================================================== */
+const CONFIG = {
+  titulo: "LA GINCANA DE LOS REYES MAGOS",
+  subtitulo: "Sigue la estrella de Oriente hasta tu regalo",
+  jugador: "Lidia ❤️",
+  jugadores: { el: "#7b3fb0", ella: "#c0392b" },   // colores de las capas de los dos personajes coronados
+
+  /* FECHA DE APERTURA: escribe "AAAA-MM-DD HH:MM" (ej. "2027-01-06 00:00").
+     Si la fecha aún no ha llegado, sale una cuenta atrás y no se puede empezar.
+     Si lo dejas vacío "", el juego se abre en el momento. */
+  fechaApertura: "2026-12-01 17:08",
+
+  mensajeInicio: "Hace muchos años, los Reyes Magos guardaron un secreto que solo podía descubrirse superando diez pruebas."+
+  "Este año ha ocurrido algo inesperado: el mapa que conduce al lugar donde se guarda el último regalo ha desaparecido. Melchor,"+
+  " Gaspar y Baltasar dejaron diez enigmas repartidos por el camino para proteger su secreto.Solo quien consiga resolverlos todos podrá descubrir "+
+  "dónde se encuentra el regalo.¿Serás capaz de superar las diez pruebas antes de que acabe la noche de Reyes?",
+
+  /* CÓMO FUNCIONA CADA NIVEL:
+     1) Tu pareja ve una PRUEBA (el enigma + el quiz si lo hay) y tiene que resolverla.
+     2) El resultado es la password. Al escribirla se le revela la PISTA FÍSICA (campo "lugar").
+     3) Va en persona a ese sitio y encuentra un regalito. Pulsa "YA LO ENCONTRÉ" y pasa a la
+        siguiente prueba. Si quieres que no pueda saltarse el paso, pon en codigoLugar una palabra
+        que dejarás escrita en el sitio exacto: tendrá que escribirla para continuar
+        (ahora está "xxxx" en todos los niveles; cámbiala. Si la dejas vacía "", no pide código).
+     4) La pista física del nivel 10 lleva al GRAN REGALO.
+     Campos: texto (presentación de la prueba), password, lugar (pista física), codigoLugar (opcional),
+     ayuda (sale tras 3 fallos), foto (ruta o URL; vacío = ejemplo) y recuerdo (texto de la foto).
+     Opcional: quiz { pregunta, opciones[], correcta } = se responde antes del enigma.
+
+     ENIGMA (opcional): para conseguir la password hay que resolver algo.
+     El juego lo genera SOLO a partir de la password, tú no tienes que codificar nada.
+       { tipo: "acertijo", texto: "..." }                 -> un acertijo (la respuesta es la password)
+       { tipo: "anagrama" }                               -> letras desordenadas
+       { tipo: "cesar", desplazamiento: 3 }               -> mensaje en clave César
+       { tipo: "numeros" }                                -> A=1, B=2... (código numérico)
+       { tipo: "morse" }                                  -> código Morse
+       { tipo: "simbolos" }                               -> cada letra es un símbolo
+       { tipo: "sopa", palabras: ["MAR","SOL"] }          -> sopa de letras (la password está escondida
+                                                             y NO sale en la lista de palabras)
+     En los códigos puedes poner mostrarTabla: false para que NO salga la tabla en pantalla y
+     tu pareja use el abecedario/tabla en papel que le dejes (puedes añadir nota: "...").
+     Las passwords de los enigmas deben ser letras (sin números); tildes y espacios se ignoran. */
+
+
+
+     /*#	Sitio	Pista sugerida
+1	Zapato o bota del armario	"Camello que viaja sin pisar la arena, escondido donde guardas lo que pisa la acera."  (calcetines)
+2	Nevera (dentro de la caja de los huevos)	"Aquí hace más frío que en el desierto de noche. Busca donde nacen las tortillas." (bombones)
+3	Libro favorito	"Mil historias y ninguna como la nuestra. Busca entre páginas."  ()
+4	Maceta o planta	"Melchor dejó algo donde crece lo verde. Mira bajo las hojas."
+5	Lavadora o secadora	"Aquí giran las prendas como estrellas en el cielo. Abre la puerta redonda."
+6	Baño (detrás del espejo o en la caja de pañuelos)	"Mírate bien y verás el camino. Lo que buscas está donde te arreglas."  (foreo)
+7	Cajón de los cubiertos o despensa	"Aquí se guardan tesoros que se comen: oro (azúcar), incienso (canela) y mirra (café)."
+8	Bajo la almohada o en la funda	"Donde terminan los sueños de cada noche, empieza el siguiente regalo."  (tarjeta jury experience)
+9	Árbol de Navidad o belén	"Baltasar vigila desde su rincón del portal. Algo cuelga donde no debería." (rascas)
+10	Gran regalo (caja grande en un sitio "imposible": armario del dormitorio, trastero o maletero)	"El último nivel. Sigue la estrella hasta el sitio donde nunca se te ocurriría mirar."
+11 HORNO No soy chimenea, pero si te despistas con la comida, de mí sales negro.  (carbon)
+*/
+
+  pistas: [
+    { titulo: "Nivel 1 · ", texto: "Empecemos... Te toca resolver este acertijo para obtener la contraseña.", password: "ilusion",
+      enigma: { tipo: "acertijo", texto: "Cuanto más me das, más grande me hago, y cuanto más me esperas, más lenta pasa la noche. ¿Qué soy?" },
+      ayuda: "Es algo abstracto,no se compra, ni se puede tocar.", foto: "imagenes/graduada.jpg", recuerdo: "Mi gordita graduándose.",
+      lugar: "Baltasar vigila desde su rincón del portal. Algo cuelga donde no debería.", codigoLugar: "xxxx" }, //
+    { titulo: "Nivel 2 ·", texto: "Descifra el mensaje del Rey de Oriente.", password: "carbon",
+      enigma: { tipo: "cesar", desplazamiento: 3 },
+      ayuda: "Cada letra está movida 3 puestos en el abecedario.", foto: "imagenes/casapaula.jpg", recuerdo: "Primera vez que nos quedamos a dormir en casa de tu prima.",
+      lugar: "No soy chimenea, pero si te despistas con la comida, de mí sales negro. ", codigoLugar: "xxxx" },
+    { quiz: { pregunta: "¿Cuál es mi color favorito?", opciones: ["Verde", "Negro", "Azul","Morado"], correcta: 2, ayudas: ["Ui... No es ese", "¿Enserio no te sabes mi color favorito?", "Fatal, loli, fatal😢"] },
+      titulo: "Nivel 3 ·", texto: "Debes ordenarme si con la respuesta quieres dar.", password: "dromedarios",
+      enigma: { tipo: "anagrama" },
+      ayuda: "Soy el único de la comitiva que lleva la montaña a cuestas, y sin embargo me confunden con mi primo de dos jorobas.", foto: "imagenes/chispa.jpg", recuerdo: "Queriendo mucho a mi chispita ❤️",
+      lugar: "Escribe aquí la pista para ir al sitio en persona (dónde buscar el regalito).", codigoLugar: "xxxx" },
+    { titulo: "Nivel 4 · ", texto: "Hay una palabra escondida que no está en la lista.¡Encuéntrala!", password: "corona",
+      enigma: { tipo: "sopa", palabras: ["ORO", "MIRRA", "INCIENSO"] },
+      ayuda: "Es algo físico que llevan todos los reyes magos", foto: "imagenes/playa.jpg", recuerdo: "Disfrutando del postrecito en el cumpleaños de tu hermano.",
+      lugar: "Escribe aquí la pista para ir al sitio en persona (dónde buscar el regalito).", codigoLugar: "xxxx" },
+    { titulo: "Nivel 5 · ", texto: "Cada número es una letra (A=1, B=2...).", password: "baltasar",
+      enigma: { tipo: "numeros" },
+      ayuda: "Escribe aquí una ayuda extra.", foto: "imagenes/playa2.jpg", recuerdo: "Mi pipilastrus en la playita.",
+      lugar: "Escribe aquí la pista para ir al sitio en persona (dónde buscar el regalito).", codigoLugar: "xxxx" },
+    { titulo: "Nivel 6 · ", texto: "Cada símbolo es una letra.", password: "roscon",
+      enigma: { tipo: "simbolos" },
+      quiz: { pregunta: "¿Cuál es mi postre favorito?", opciones: ["Brownie", "Tarta de queso", "Helado d'amichi","Tarta de cookies con nutella"], correcta: 3, ayudas: ["ui... casi", "Este es más complicado jejejej"] },
+      ayuda: "Escribe aquí una ayuda extra.", foto: "imagenes/comida.jpg", recuerdo: "María trifulca con el menú degustación y la mejor compañía.",
+      lugar: "Escribe aquí la pista para ir al sitio en persona (dónde buscar el regalito).", codigoLugar: "xxxx" },
+    { titulo: "Nivel 7 · ", texto: "Traduce el mensaje en Morse.", password: "te quiero mucho",
+      enigma: { tipo: "morse" },
+      ayuda: "sentimiento que se expresa con palabras.", foto: "imagenes/boda.jpg", recuerdo: "Boda de Carolina. ¡Me encanta como salimos!",
+      lugar: "Escribe aquí la pista para ir al sitio en persona (dónde buscar el regalito).", codigoLugar: "xxxx" },
+    { titulo: "Nivel 8 · ", texto: "Resuelve el acertijo.", password: "papel",
+      enigma: { tipo: "acertijo", texto: "Visto por fuera, soy el abrigo de cada regalo, y me rompes sin piedad para ver lo que escondo. ¿Qué soy?" },
+      ayuda: "Es algo que se usa para envolver regalos.", foto: "imagenes/bautizo.jpg", recuerdo: "Bautizo de Davilín. ¡Guapísimos!",
+      lugar: "Escribe aquí la pista para ir al sitio en persona (dónde buscar el regalito).", codigoLugar: "xxxx" },
+    { titulo: "Nivel 9 · ", texto: "¡Es hora de buscar! Encuentra la palabra escondida.", password: "oriente",
+      enigma: { tipo: "sopa", palabras: ["CAMELLO", "PAJE", "CARTA", "NIÑOS"] },
+      ayuda: "Soy el lugar por donde despierta el sol. Si quieres encontrarme, busca el punto cardinal donde comienza cada amanecer", foto: "imagenes/bodateresa.jpg", recuerdo: "¡Enamorado me tienes!",
+      lugar: "Escribe aquí la pista para ir al sitio en persona (dónde buscar el regalito).", codigoLugar: "xxxx" },
+    { titulo: "Nivel 10 · ", texto: "Ordena las letras para una pista donde estará tu regalo.", password: "muérdago",
+      enigma: { tipo: "anagrama" },
+      ayuda: "Es algo navideño que se cuelga en las puertas.", foto: "imagenes/burbuja.jpg", recuerdo: "Burbujita en ronda, que agusto estuvimos.",
+      lugar: "Piensa un poco, y si conoces esta palabra que has acertado sabrás dónde buscar.", codigoLugar: "xxxx" }
+  ],
+
+  jefeFinal: "JEFE FINAL: MELCHOR, GASPAR Y BALTASAR",
+
+  regalo: {
+    titulo: "¡LOS REYES MAGOS TE HAN DEJADO UN REGALO!",
+    texto: "Has superado todas las pruebas y encontrado todos los regalitos. AHORA TOCA DESCUBRIR QUE ESCONDE ESTE ÚLTIMO REGALO.\n\nTE QUIERO."
+  },
+
+  /* Carta que sube como los créditos de una película. Una frase por línea.
+     Las que empiezan por # son títulos. */
+  carta: [
+    "#LA NOCHE DE REYES",
+    "Gracias por cada día de este año, por lo grande y por lo pequeño.",
+    "No hay oro, incienso ni mirra que valga lo que tú.",
+    "Lo que más quiero para el año que viene es repetirlo contigo.",
+    "#PROTAGONISTAS",
+    "Melchor, Gaspar y Baltasar",
+    "Y tú, mi mejor regalo",
+    "#FIN... DE LA GINCANA",
+    "Pero no de nosotros ♥"
+  ],
+
+  musicaCreditos: "audio/correcta.mp3",   // archivo de la carpeta audio que suena en los créditos ("" = sin música)
+
+  mensajeSecreto: "¡Has encontrado el camello secreto! 🐪 (escribe aquí tu mensaje sorpresa)",
+  mensajeError: "Contraseña incorrecta. ¡Inténtalo otra vez!"
+};
+/* ===================== FIN DE LA ZONA PARA EDITAR ===================== */
+
+const $ = id => document.getElementById(id);
+const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
+const total = CONFIG.pistas.length;
+const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const KEY = "gincana-retro-completa";
+let S = { hechas:0, fallos:0, ayudas:0, secreto:false, lugar:false };
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e){}
+S.hechas = Math.min(S.hechas, total);
+const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
+let ver = Math.min(S.hechas, total - 1), timer = null, fallosNivel = 0, quizOk = {};
+
+/* ---------- Sonido (8 bits, sin archivos) ---------- */
+let ac = null, sonido = true;
+function tono(f, d, tipo = "square", delay = 0, v = .07){
+  if (!sonido || !ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + delay;
+  o.type = tipo; o.frequency.value = f;
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d);
+}
+const sfx = {
+  click: () => tono(440, .06),
+  ok:    () => [660, 880, 1320].forEach((f, i) => tono(f, .14, "square", i * .1)),
+  mal:   () => { tono(170, .25, "sawtooth"); tono(110, .3, "sawtooth", .2); },
+  golpe: () => [300, 220, 150].forEach((f, i) => tono(f, .12, "sawtooth", i * .08)),
+  win:   () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tono(f, .22, "square", i * .16))
+};
+
+/* ---------- Música de los créditos (archivo de la carpeta audio) ---------- */
+let musica = null, musicaFade = null;
+function cargarMusica(){
+  if (!CONFIG.musicaCreditos || musica) return;
+  musica = new Audio(CONFIG.musicaCreditos);
+  musica.preload = "auto"; musica.volume = .7; musica.muted = !sonido;
+  // Truco para móviles: se "desbloquea" el audio con el toque de START
+  musica.muted = true;
+  const ok = musica.play();
+  const listo = () => { musica.pause(); musica.currentTime = 0; musica.muted = !sonido; };
+  if (ok && ok.then) ok.then(listo).catch(() => { musica.muted = !sonido; }); else listo();
+}
+function sonarMusica(){
+  if (!musica || !sonido) return;
+  clearInterval(musicaFade);
+  musica.currentTime = 0; musica.volume = .7; musica.muted = false;
+  musica.play().catch(() => {});
+}
+function pararMusica(){
+  if (!musica) return;
+  clearInterval(musicaFade);
+  musicaFade = setInterval(() => {
+    if (musica.volume <= .08){ clearInterval(musicaFade); musica.pause(); musica.volume = .7; }
+    else musica.volume = Math.max(0, musica.volume - .07);
+  }, 120);
+}
+
+/* ---------- Imágenes: ejemplo si no hay foto ---------- */
+function ph(i){
+  const h = (i * 37 + 330) % 360;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},70%,60%)"/><stop offset="1" stop-color="hsl(${h+50},70%,35%)"/></linearGradient></defs><rect width="320" height="220" fill="url(#g)"/><text x="160" y="115" font-size="70" text-anchor="middle" fill="#fff">♥</text><text x="160" y="170" font-size="22" text-anchor="middle" fill="#fff" font-family="monospace">FOTO ${i+1}</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+const fotoSrc = i => CONFIG.pistas[i].foto || ph(i);
+
+let revToken = 0;
+function revelar(canvas, src){
+  const token = ++revToken;
+  // Limpia y oculta lo anterior (visibility mantiene el hueco, sin saltos de layout)
+  canvas.width = 320; canvas.height = 220;
+  canvas.style.visibility = "hidden";
+
+  const img = new Image();
+  img.onload = () => {
+    if (token !== revToken) return;           // el modal ya se cerró o se abrió otro
+    // Se dibuja la foto entera (sin recortar) y a buena resolución
+    const W = 1200, H = Math.max(1, Math.round(W * img.height / img.width)), ctx = canvas.getContext("2d");
+    canvas.width = W; canvas.height = H;
+    canvas.style.visibility = "visible";
+    const tmp = document.createElement("canvas"), t = tmp.getContext("2d");
+    const pasos = reducido ? [W] : [6, 10, 18, 32, 60, W];
+    let k = 0;
+    (function dibuja(){
+      if (token !== revToken) return;         // corta la animación si cambió
+      const w = pasos[k], h = Math.max(1, Math.round(w * H / W)), ultimo = k === pasos.length - 1;
+      tmp.width = w; tmp.height = h;
+      t.imageSmoothingQuality = "high";
+      t.drawImage(img, 0, 0, w, h);
+      canvas.style.imageRendering = ultimo ? "auto" : "pixelated";
+      ctx.imageSmoothingEnabled = ultimo; ctx.imageSmoothingQuality = "high";
+      ctx.clearRect(0, 0, W, H); ctx.drawImage(tmp, 0, 0, w, h, 0, 0, W, H);
+      if (++k < pasos.length) setTimeout(dibuja, 280);
+    })();
+  };
+  img.onerror = () => { if (token === revToken) canvas.style.visibility = "visible"; };
+  img.src = src;
+}
+
+function abrirRecuerdo(i, titulo, boton, alCerrar){
+  $("mTitulo").textContent = titulo;
+  $("mTexto").textContent = CONFIG.pistas[i].recuerdo;
+  $("mBtn").textContent = boton;
+  $("modal").classList.remove("oculto");
+  revelar($("mCanvas"), fotoSrc(i));
+  $("mBtn").onclick = () => { sfx.click(); $("modal").classList.add("oculto"); alCerrar && alCerrar(); };
+  $("mBtn").focus();
+}
+
+/* ---------- Personajes pixelados ---------- */
+function sprite(ropa, pelo){
+  const m = [".C.C.C.", ".CCCCC.", ".SKSKS.", ".SSSSS.", "..BBB..", "BBBBBBB", ".BBBBB.", "..L.L..", "..L.L.."];
+  const c = { C: "#fcd23a", H: pelo, S: "#f5c28b", K: "#101018", B: ropa, L: "#2a2a5a" };
+  let r = "";
+  m.forEach((f, y) => [...f].forEach((ch, x) => { if (c[ch]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${c[ch]}"/>`; }));
+  return `<svg viewBox="0 0 7 9" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+}
+const pareja = `<div class="pareja">${sprite(CONFIG.jugadores.el, "#4a2f1b")}${sprite(CONFIG.jugadores.ella, "#c0762b")}</div>`;
+
+/* ---------- Escritura tipo máquina ---------- */
+function escribir(el, texto){
+  clearInterval(timer);
+  if (reducido){ el.textContent = texto; el.classList.remove("cursor"); return; }
+  el.textContent = ""; el.classList.add("cursor");
+  let i = 0;
+  timer = setInterval(() => {
+    el.textContent = texto.slice(0, ++i);
+    if (i >= texto.length){ clearInterval(timer); el.classList.remove("cursor"); }
+  }, 22);
+}
+
+/* ---------- Enigmas ---------- */
+const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const MORSE = [".-","-...","-.-.","-..",".","..-.","--.","....","..",".---","-.-",".-..","--","-.","---",".--.","--.-",".-.","...","-","..-","...-",".--","-..-","-.--","--.."];
+const SIMB = [..."♥★☀☾♣♠♦☂✿♪☺⚑✈☎✂✎⚓❄☘⚡☠♞♛✚◆▲"];
+const letras = s => norm(s).replace(/[^a-z]/g, "").toUpperCase();
+const semilla = s => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+const azar = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+function pintarEnigma(e, pass){
+  const box = $("dEnigma"), w = letras(pass), k = e.desplazamiento || 3, abc = [...ABC];
+  const cab = t => `<p class="pixel e-tit">${t}</p>`;
+  const tabla = pares => e.mostrarTabla === false
+    ? `<p class="e-nota">${e.nota || "La tabla de equivalencias te la he dejado en papel."}</p>`
+    : `<div class="tabla">${pares.map(([a, b]) => `<span class="par"><b>${a}</b><i>${b}</i></span>`).join("")}</div>`;
+  const msg = f => `<p class="codigo">${[...w].map(f).join(e.tipo === "morse" ? "   " : e.tipo === "numeros" ? " - " : " ")}</p>`;
+  let h = "";
+  if (e.tipo === "acertijo") h = cab("ACERTIJO") + `<p class="e-riddle">${e.texto}</p>`;
+  else if (e.tipo === "anagrama"){
+    const r = azar(semilla(w)), a = [...w];
+    for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    if (a.join("") === w && a.length > 1) a.push(a.shift());
+    h = cab("ORDENA LAS LETRAS") + `<p class="codigo">${a.join(" ")}</p>`;
+  }
+  else if (e.tipo === "cesar") h = cab("MENSAJE EN CLAVE · CÉSAR +" + k) + msg(c => ABC[(ABC.indexOf(c) + k) % 26]) + tabla(abc.map((c, i) => [ABC[(i + k) % 26], c]));
+  else if (e.tipo === "numeros") h = cab("CÓDIGO NUMÉRICO") + msg(c => ABC.indexOf(c) + 1) + tabla(abc.map((c, i) => [i + 1, c]));
+  else if (e.tipo === "morse") h = cab("CÓDIGO MORSE") + msg(c => MORSE[ABC.indexOf(c)]) + tabla(abc.map((c, i) => [MORSE[i], c]));
+  else if (e.tipo === "simbolos") h = cab("ESCRITURA SECRETA") + msg(c => SIMB[ABC.indexOf(c)]) + tabla(abc.map((c, i) => [SIMB[i], c]));
+  else if (e.tipo === "sopa"){
+    const d = document.createElement("div"); d.className = "enigma"; d.innerHTML = cab("SOPA DE LETRAS");
+    box.append(d); sopa(e, pass, d); return;
+  }
+  box.innerHTML = h ? `<div class="enigma">${h}</div>` : "";
+}
+
+function sopa(e, pass, box){
+  const sec = letras(pass), ps = (e.palabras || []).map(letras).filter(Boolean), todas = [...ps, sec];
+  const N = Math.min(13, Math.max(9, ...todas.map(x => x.length + 1)));
+  const r = azar(semilla(sec + N)), g = Array.from({ length: N }, () => Array(N).fill(""));
+  const dirs = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0]];
+  const poner = w => {
+    for (let n = 0; n < 400; n++){
+      const [dy, dx] = dirs[Math.floor(r() * dirs.length)], y = Math.floor(r() * N), x = Math.floor(r() * N);
+      const y1 = y + dy * (w.length - 1), x1 = x + dx * (w.length - 1);
+      if (y1 < 0 || y1 >= N || x1 < 0 || x1 >= N) continue;
+      let ok = true;
+      for (let i = 0; i < w.length; i++){ const c = g[y + dy * i][x + dx * i]; if (c && c !== w[i]){ ok = false; break; } }
+      if (!ok) continue;
+      for (let i = 0; i < w.length; i++) g[y + dy * i][x + dx * i] = w[i];
+      return;
+    }
+  };
+  [...todas].sort((a, b) => b.length - a.length).forEach(poner);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!g[y][x]) g[y][x] = ABC[Math.floor(r() * 26)];
+
+  const rej = document.createElement("div"); rej.className = "sopa"; rej.style.gridTemplateColumns = `repeat(${N},1fr)`;
+  const cel = g.map((fila, y) => fila.map((c, x) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "celda"; b.textContent = c;
+    b.setAttribute("aria-label", `Fila ${y + 1}, columna ${x + 1}, letra ${c}`);
+    b.onclick = () => pulsa(y, x); rej.append(b); return b;
+  }));
+  const lista = document.createElement("div"); lista.className = "palabras";
+  const spans = ps.map(w => { const s = document.createElement("span"); s.textContent = w; lista.append(s); return s; });
+  const aviso = document.createElement("p"); aviso.className = "e-msg";
+  box.append(rej, lista, aviso);
+  box.insertAdjacentHTML("beforeend", `<p class="e-nota">${e.nota || "Toca la primera y la última letra de una palabra. Hay una palabra escondida que no está en la lista."}</p>`);
+
+  let ini = null;
+  const pinta = () => cel.forEach((f, y) => f.forEach((b, x) => b.classList.toggle("ini", !!ini && ini[0] === y && ini[1] === x)));
+  function pulsa(y, x){
+    if (!ini){ ini = [y, x]; sfx.click(); return pinta(); }
+    const dy = y - ini[0], dx = x - ini[1], n = Math.max(Math.abs(dy), Math.abs(dx));
+    if (n === 0){ ini = null; return pinta(); }
+    if (dy && dx && Math.abs(dy) !== Math.abs(dx)){ ini = [y, x]; return pinta(); }
+    const sy = Math.sign(dy), sx = Math.sign(dx), celdas = [];
+    for (let i = 0; i <= n; i++) celdas.push(cel[ini[0] + sy * i][ini[1] + sx * i]);
+    const s = celdas.map(b => b.textContent).join(""), rv = [...s].reverse().join("");
+    const hit = todas.find(t => t === s || t === rv);
+    ini = null;
+    if (hit){
+      const es = hit === sec;
+      celdas.forEach(b => b.classList.add(es ? "sec" : "ok"));
+      const i = ps.indexOf(hit); if (i >= 0 && !es) spans[i].classList.add("h");
+      sfx.ok(); if (es) aviso.textContent = "¡Has encontrado la palabra secreta! Escríbela abajo.";
+    } else tono(220, .1, "sawtooth");
+    pinta();
+  }
+}
+
+/* ---------- Pintado ---------- */
+function pintarMapa(){
+  const mapa = $("mapa"); mapa.innerHTML = "";
+  for (let f = 0; f < total; f += 5){
+    const fila = document.createElement("div"); fila.className = "fila";
+    for (let i = f; i < Math.min(f + 5, total); i++){
+      const wrap = document.createElement("div"); wrap.className = "nodo-wrap";
+      const estado = i < S.hechas ? "hecho" : i === S.hechas ? "actual" : "bloqueado";
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "nodo " + estado + (i === ver ? " sel" : "");
+      b.textContent = estado === "hecho" ? "★" : i + 1;
+      b.setAttribute("aria-label", CONFIG.pistas[i].titulo + " (" + estado + ")");
+      if (estado === "bloqueado") b.disabled = true;
+      b.onclick = () => { sfx.click(); ver = i; pintar(); };
+      if (i === S.hechas) wrap.insertAdjacentHTML("beforeend", pareja);
+      wrap.append(b); fila.append(wrap);
+    }
+    mapa.append(fila);
+  }
+}
+
+function pintarAlbum(){
+  const r = $("rejilla"); r.innerHTML = "";
+  CONFIG.pistas.forEach((p, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "foto";
+    if (i < S.hechas || (i === S.hechas && S.lugar)){
+      b.classList.add("abierta");
+      b.innerHTML = `<img alt="Recuerdo ${i + 1}" src="${fotoSrc(i)}">`;
+      b.onclick = () => { sfx.click(); abrirRecuerdo(i, "RECUERDO " + (i + 1), "CERRAR"); };
+    } else { b.textContent = "?"; b.disabled = true; }
+    r.append(b);
+  });
+}
+
+function pintarLugar(p, cont){
+  const ultimo = ver === total - 1;
+  const nota = document.createElement("p");
+  nota.className = "e-nota";
+  nota.textContent = ultimo ? "Ve al sitio en persona: allí te espera el GRAN REGALO 🎁" : "Ve al sitio en persona: allí te espera un regalito 🎁";
+  cont.append(nota);
+  const err = document.createElement("p"); err.className = "error"; err.setAttribute("role", "alert");
+  if (p.codigoLugar){
+    const f = document.createElement("form"); f.autocomplete = "off";
+    f.innerHTML = '<input type="text" aria-label="Código encontrado en el sitio" placeholder="CÓDIGO DEL SITIO" required><button class="btn" type="submit">CONTINUAR</button>';
+    f.onsubmit = e => {
+      e.preventDefault();
+      if (norm(f.querySelector("input").value) === norm(p.codigoLugar)) continuar();
+      else { sfx.mal(); err.textContent = "Ese no es el código del sitio. ¡Mira bien!"; }
+    };
+    cont.append(f, err);
+  } else {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn"; b.style.marginTop = "14px";
+    b.textContent = ultimo ? "¡YA LO TENGO! ▶" : "YA LO ENCONTRÉ 🎁";
+    b.onclick = continuar; cont.append(b);
+  }
+}
+
+function pintarDialogo(){
+  const p = CONFIG.pistas[ver], cont = $("dForm");
+  const actual = ver === S.hechas && S.hechas < total;
+  const mostrarLugar = ver < S.hechas || (actual && S.lugar);
+  const quizPendiente = actual && !S.lugar && p.quiz && !quizOk[ver];
+  $("dTitulo").textContent = (mostrarLugar ? "📍 PISTA FÍSICA · " : "") + p.titulo;
+  $("dTitulo").classList.toggle("oculto", !!quizPendiente);
+  $("dTexto").classList.toggle("oculto", !!quizPendiente);
+  if (quizPendiente) clearInterval(timer); else escribir($("dTexto"), mostrarLugar ? p.lugar : p.texto);
+  cont.innerHTML = ""; $("dEnigma").innerHTML = "";
+  const esJefe = actual && !S.lugar && ver === total - 1;
+  $("jefe").classList.toggle("oculto", !esJefe);
+  if (esJefe){ $("jefeNombre").textContent = CONFIG.jefeFinal; $("jefeVida").style.width = "100%"; }
+  if (!actual) return;
+  if (S.lugar) return pintarLugar(p, cont);
+
+  const err = document.createElement("p");
+  err.className = "error"; err.setAttribute("role", "alert");
+  const mal = (msg, quiz) => {
+    S.fallos++; guardar(); sfx.mal();
+    err.textContent = msg;
+    $("dialogo").classList.remove("tiembla"); void $("dialogo").offsetWidth; $("dialogo").classList.add("tiembla");
+    if (quiz) return;
+    fallosNivel++;
+    if (fallosNivel >= 3 && !cont.querySelector(".btn.azul")) botonAyuda();
+  };
+  const botonAyuda = () => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn azul"; b.style.marginTop = "10px"; b.textContent = "💡 PISTA EXTRA";
+    b.onclick = () => {
+      sfx.click(); S.ayudas++; guardar(); b.remove();
+      const a = document.createElement("p"); a.className = "ayuda"; a.textContent = "💡 " + p.ayuda; cont.append(a);
+    };
+    cont.append(b);
+  };
+
+  if (p.enigma && !(p.quiz && !quizOk[ver])) pintarEnigma(p.enigma, p.password);
+
+  if (p.quiz && !quizOk[ver]){
+    const q = document.createElement("div");
+    q.innerHTML = `<p class="pixel" style="font-size:11px;line-height:1.8;margin:16px 0 0;color:var(--oro)">MINIJUEGO: ${p.quiz.pregunta}</p>`;
+    const ops = document.createElement("div"); ops.className = "opciones";
+    let erroresQuiz = 0;
+    p.quiz.opciones.forEach((o, k) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "btn"; b.textContent = o;
+      b.onclick = () => {
+        if (k === p.quiz.correcta){ sfx.ok(); quizOk[ver] = true; pintarDialogo(); return; }
+        mal("Respuesta incorrecta. ¡Piénsalo mejor!", true);
+        const ayudas = p.quiz.ayudas;
+        let a = q.querySelector(".ayuda");
+        if (!a){
+          S.ayudas++; guardar();
+          a = document.createElement("p"); a.className = "ayuda"; q.append(a);
+        }
+        a.textContent = "💡 " + ayudas[Math.min(++erroresQuiz, ayudas.length) - 1];
+      };
+      ops.append(b);
+    });
+    q.append(ops, err); cont.append(q);
+    return;
+  }
+
+  const f = document.createElement("form");
+  f.autocomplete = "off";
+  f.innerHTML = `<input type="text" aria-label="Contraseña del ${p.titulo.toLowerCase()}" placeholder="CONTRASEÑA" required><button class="btn" type="submit">START</button>`;
+  f.onsubmit = e => {
+    e.preventDefault();
+    if (norm(f.querySelector("input").value) === norm(p.password)) acertar(); else mal(CONFIG.mensajeError);
+  };
+  cont.append(f, err);
+  if (fallosNivel >= 3) botonAyuda();
+}
+
+/* Contraseña correcta -> se revela la foto y la pista física */
+function acertar(){
+  const i = S.hechas, ultimo = i === total - 1;
+  const seguir = () => {
+    sfx.ok();
+    abrirRecuerdo(i, "¡PRUEBA SUPERADA!", "VER PISTA ▶", () => {
+      S.lugar = true; guardar(); pintar();
+      $("dialogo").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  };
+  if (ultimo){ $("jefeVida").style.width = "0%"; sfx.golpe(); setTimeout(seguir, reducido ? 0 : 1100); } else seguir();
+}
+
+/* Ya ha encontrado el regalito del sitio -> siguiente prueba (o final) */
+function continuar(){
+  S.hechas++; S.lugar = false; guardar(); fallosNivel = 0; sfx.ok();
+  ver = Math.min(S.hechas, total - 1); pintar();
+  if (S.hechas >= total) creditos(); else window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function pintar(){
+  const fin = S.hechas >= total;
+  $("monedas").textContent = S.hechas + "/" + total;
+  $("nivel").textContent = fin ? "FIN" : S.hechas + 1;
+  pintarMapa(); pintarAlbum(); pintarDialogo();
+  $("final").classList.toggle("oculto", !fin);
+  if (fin){
+    const m = ["👑 Corona de oro"];
+    if (S.fallos === 0) m.push("🕵️ Detective de Oriente");
+    if (S.ayudas === 0) m.push("🧠 Sin trampas");
+    if (S.secreto) m.push("🗝️ Explorador secreto");
+    $("medallas").innerHTML = m.map(x => `<span>${x}</span>`).join("");
+  }
+}
+
+/* ---------- Créditos y confeti ---------- */
+function confeti(){
+  if (reducido) return;
+  const col = ["#fcd23a", "#e4412d", "#9b59b6", "#5c94fc", "#fff"];
+  for (let i = 0; i < 70; i++){
+    const c = document.createElement("i"); c.className = "confeti";
+    c.style.left = Math.random() * 100 + "vw"; c.style.background = col[i % 5];
+    c.style.animationDuration = 2 + Math.random() * 2.5 + "s"; c.style.animationDelay = Math.random() * .8 + "s";
+    document.body.append(c); setTimeout(() => c.remove(), 6000);
+  }
+}
+function creditos(){
+  sfx.win(); confeti(); sonarMusica();
+  const r = $("rodillo");
+  r.innerHTML = CONFIG.carta.map(l => l.startsWith("#") ? `<h3>${l.slice(1)}</h3>` : `<p>${l}</p>`).join("") + "<h3>♥</h3>";
+  r.style.animation = "none"; void r.offsetWidth; r.style.animation = "";
+  r.style.animationDuration = Math.max(14, CONFIG.carta.length * 4) + "s";
+  $("creditos").classList.remove("oculto");
+  const cerrar = () => { pararMusica(); $("creditos").classList.add("oculto"); r.onanimationend = null; pintar(); $("final").scrollIntoView({ behavior: "smooth", block: "center" }); };
+  r.onanimationend = cerrar; $("bSaltar").onclick = () => { sfx.click(); cerrar(); };
+}
+
+/* ---------- Secretos ---------- */
+function toast(msg){
+  const t = document.createElement("div"); t.className = "caja toast"; t.textContent = msg;
+  document.body.append(t); setTimeout(() => t.remove(), 6000);
+}
+function secreto(){
+  if (!S.secreto){ S.secreto = true; guardar(); pintar(); }
+  sfx.win(); confeti(); toast(CONFIG.mensajeSecreto);
+}
+const konami = ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"];
+let teclas = [];
+addEventListener("keydown", e => {
+  teclas.push(e.key.length === 1 ? e.key.toLowerCase() : e.key); teclas = teclas.slice(-10);
+  if (teclas.join() === konami.join()){ teclas = []; secreto(); }
+});
+let toques = 0;
+$("titulo").onclick = () => { if (++toques >= 5){ toques = 0; secreto(); } setTimeout(() => toques = 0, 3000); };
+
+/* ---------- Cabecera, botones y portada ---------- */
+document.title = CONFIG.titulo;
+$("titulo").textContent = $("iTitulo").textContent = CONFIG.titulo;
+$("subtitulo").textContent = CONFIG.subtitulo;
+$("jugador").textContent = CONFIG.jugador;
+$("iMsg").textContent = CONFIG.mensajeInicio;
+$("fTitulo").textContent = CONFIG.regalo.titulo;
+$("fTexto").textContent = CONFIG.regalo.texto;
+
+$("bSon").onclick = () => {
+  sonido = !sonido; $("bSon").textContent = sonido ? "🔊" : "🔇";
+  if (musica) musica.muted = !sonido;
+};
+$("bCrt").onclick = () => document.body.classList.toggle("crt");
+$("bCreditos").onclick = creditos;
+$("reiniciar").onclick = () => {
+  if (confirm("¿Reiniciar la partida desde el nivel 1?")){ S = { hechas:0, fallos:0, ayudas:0, secreto:false, lugar:false }; quizOk = {}; fallosNivel = 0; ver = 0; guardar(); pintar(); window.scrollTo(0, 0); }
+};
+
+const apertura = CONFIG.fechaApertura ? new Date(CONFIG.fechaApertura.replace(" ", "T")) : null;
+const bloqueado = () => apertura && !isNaN(apertura) && Date.now() < apertura.getTime();
+const pix = $("pix"), pctx = pix.getContext("2d");
+let pixTimer = null;
+function pintarPixeles(w){
+  const h = Math.max(1, Math.round(w * innerHeight / innerWidth));
+  pix.width = w; pix.height = h;
+  const A = [11, 18, 64], B = [122, 59, 134];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    const t = y / h, j = (Math.random() - .5) * 60, r = Math.random();
+    let col;
+    if (r > .985) col = "#fff";
+    else if (r > .96) col = "#fcd23a";
+    else col = `rgb(${A.map((a, i) => Math.max(0, Math.min(255, a + (B[i] - a) * t + j + 25))).join(",")})`;
+    pctx.fillStyle = col; pctx.fillRect(x, y, 1, 1);
+  }
+}
+function pixelarOn(){
+  $("intro").classList.add("bloq");
+  pix.classList.remove("oculto"); pix.style.opacity = 1;
+  if (!pixTimer){ pintarPixeles(40); pixTimer = true; }
+}
+addEventListener("resize", () => { if (pixTimer) pintarPixeles(40); });
+function pixelarOff(){
+  const intro = $("intro");
+  if (!intro.classList.contains("bloq")) return;
+  pixTimer = null;
+  intro.classList.remove("bloq");
+  pix.style.opacity = 0;
+  setTimeout(() => pix.classList.add("oculto"), 700);
+}
+function cuenta(){
+  const b = $("bStart"), c = $("iCuenta");
+  if (bloqueado()){
+    pixelarOn();
+    let s = Math.floor((apertura - Date.now()) / 1000);
+    const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); s %= 60;
+    c.textContent = `FALTAN ${d}d ${h}h ${m}m ${s}s`;
+    b.disabled = true; b.textContent = "AÚN NO SE PUEDE JUGAR";
+  } else {
+    c.textContent = ""; b.disabled = false; b.textContent = S.hechas > 0 ? "PRESS START ▶ CONTINUAR" : "PRESS START";
+    clearInterval(cuentaTimer);
+    pixelarOff();
+  }
+}
+const cuentaTimer = setInterval(cuenta, 1000); cuenta();
+
+$("bStart").onclick = () => {
+  if (bloqueado()) return;
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){}
+  sfx.ok(); cargarMusica();
+  $("intro").classList.add("oculto");
+};
+
+/* Precarga de fotos: se descargan en segundo plano para que el modal no espere */
+const cacheFotos = CONFIG.pistas.map((_, i) => { const im = new Image(); im.src = fotoSrc(i); return im; });
+
+pintar();
+</script>
+</body>
+</html>
