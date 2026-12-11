@@ -260,7 +260,7 @@ const CONFIG = {
       lugar: "Baltasar vigila desde su rincón del portal. Algo cuelga donde no debería.", codigoLugar: "xxxx" }, //
     { titulo: "Nivel 2 ·", texto: "Descifra el mensaje del Rey de Oriente.", password: "carbon",
       enigma: { tipo: "cesar", desplazamiento: 3 },
-      ayuda: "Cada letra está movida 3 puestos en el abecedario.", foto: "imagenes/casapaula.jpg", recuerdo: "Primera vez que nos quedamos a dormir en casa de tu prima.",
+      ayuda: "Cada letra está movida 3 puestos en el abecedario.", foto: "imagenes/casaPaula.jpg", recuerdo: "Primera vez que nos quedamos a dormir en casa de tu prima.",
       lugar: "No soy chimenea, pero si te despistas con la comida, de mí sales negro. ", codigoLugar: "xxxx" },
     { quiz: { pregunta: "¿Cuál es mi color favorito?", opciones: ["Verde", "Negro", "Azul","Morado"], correcta: 2, ayudas: ["Ui... No es ese", "¿Enserio no te sabes mi color favorito?", "Fatal, loli, fatal😢"] },
       titulo: "Nivel 3 ·", texto: "Debes ordenarme si con la respuesta quieres dar.", password: "dromedarios",
@@ -359,40 +359,73 @@ const sfx = {
 let musica = null, musicaFade = null;
 function cargarMusica(){
   if (!CONFIG.musicaCreditos || musica) return;
+
   musica = new Audio(CONFIG.musicaCreditos);
-  musica.preload = "auto"; musica.volume = .7; musica.muted = !sonido;
-  // Truco para móviles: se "desbloquea" el audio con el toque de START
+  musica.preload = "auto";
+  musica.volume = .7;
+
+  // En móviles, el audio se inicia desde el toque de START.
+  // Se mantiene reproduciéndose en silencio y en bucle para conservar
+  // el permiso de reproducción concedido por el navegador.
   musica.muted = true;
-  const ok = musica.play();
-  const listo = () => { musica.pause(); musica.currentTime = 0; musica.muted = !sonido; };
-  if (ok && ok.then) ok.then(listo).catch(() => { musica.muted = !sonido; }); else listo();
+  musica.loop = true;
+
+  const inicio = musica.play();
+  if (inicio && inicio.catch) {
+    inicio.catch(error => {
+      console.warn("No se pudo preparar el audio:", error);
+    });
+  }
+
 }
-function sonarMusica(){
-  if (!musica || !sonido) return;
+async function sonarMusica(){
+   if (!musica || !sonido) return;
   clearInterval(musicaFade);
 
-  const iniciar = () => {
-    // Comienza en el segundo indicado en CONFIG.musicaInicio.
-    const segundo = Math.max(0, Number(CONFIG.musicaInicio) || 0);
-    if (Number.isFinite(musica.duration)) {
-      musica.currentTime = Math.min(segundo, musica.duration);
-    } else {
-      musica.currentTime = segundo;
+  try {
+    // Espera a que el navegador conozca la duración del archivo.
+    if (musica.readyState < 1) {
+      await new Promise(resolve => {
+        musica.addEventListener("loadedmetadata", resolve, { once: true });
+        musica.load();
+      });
     }
 
+    // Salta al segundo configurado y espera a que termine el desplazamiento.
+    const segundo = Math.max(0, Number(CONFIG.musicaInicio) || 0);
+    const destino = Number.isFinite(musica.duration)
+      ? Math.min(segundo, musica.duration)
+      : segundo;
+
+    if (Math.abs(musica.currentTime - destino) > 0.05) {
+      await new Promise(resolve => {
+        let terminado = false;
+        const finalizar = () => {
+          if (terminado) return;
+          terminado = true;
+          clearTimeout(seguridad);
+          resolve();
+        };
+        musica.addEventListener("seeked", finalizar, { once: true });
+        const seguridad = setTimeout(finalizar, 1500);
+        try {
+          musica.currentTime = destino;
+        } catch (error) {
+          finalizar();
+        }
+      });
+    }
+
+    // A partir de aquí comienza a escucharse desde el segundo indicado.
+    musica.loop = false;
     musica.volume = .7;
     musica.muted = false;
-    musica.play().catch(error => {
-      console.warn("No se pudo reproducir la música:", error);
-    });
-  };
 
-  // Espera a que el navegador conozca la duración y permita posicionar el audio.
-  if (musica.readyState >= 1) {
-    iniciar();
-  } else {
-    musica.addEventListener("loadedmetadata", iniciar, { once: true });
-    musica.load();
+    if (musica.paused) {
+      await musica.play();
+    }
+  } catch (error) {
+    console.warn("No se pudo iniciar la música:", error);
   }
 }
 
