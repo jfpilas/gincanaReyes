@@ -320,6 +320,7 @@ const CONFIG = {
   ],
 
   musicaCreditos: "audio/correcta.mp3",   // archivo de la carpeta audio que suena en los créditos ("" = sin música)
+  musicaInicio: 5,// segundo en el que empieza la canción
 
   mensajeSecreto: "¡Has encontrado el camello secreto! 🐪 (escribe aquí tu mensaje sorpresa)",
   mensajeError: "Contraseña incorrecta. ¡Inténtalo otra vez!"
@@ -369,9 +370,32 @@ function cargarMusica(){
 function sonarMusica(){
   if (!musica || !sonido) return;
   clearInterval(musicaFade);
-  musica.currentTime = 0; musica.volume = .7; musica.muted = false;
-  musica.play().catch(() => {});
+
+  const iniciar = () => {
+    // Comienza en el segundo indicado en CONFIG.musicaInicio.
+    const segundo = Math.max(0, Number(CONFIG.musicaInicio) || 0);
+    if (Number.isFinite(musica.duration)) {
+      musica.currentTime = Math.min(segundo, musica.duration);
+    } else {
+      musica.currentTime = segundo;
+    }
+
+    musica.volume = .7;
+    musica.muted = false;
+    musica.play().catch(error => {
+      console.warn("No se pudo reproducir la música:", error);
+    });
+  };
+
+  // Espera a que el navegador conozca la duración y permita posicionar el audio.
+  if (musica.readyState >= 1) {
+    iniciar();
+  } else {
+    musica.addEventListener("loadedmetadata", iniciar, { once: true });
+    musica.load();
+  }
 }
+
 function pararMusica(){
   if (!musica) return;
   clearInterval(musicaFade);
