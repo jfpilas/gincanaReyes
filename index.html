@@ -172,6 +172,8 @@
     <div class="cofre" aria-hidden="true">🎁</div>
     <h2 class="pixel" id="fTitulo"></h2>
     <p id="fTexto"></p>
+    <p id="fPista"></p>
+    <div id="fForm"></div>
     <div class="medallas" id="medallas"></div>
     <button class="btn azul" id="bCreditos" type="button" style="margin-top:20px">VER CRÉDITOS</button>
   </section>
@@ -204,7 +206,7 @@ const CONFIG = {
   /* FECHA DE APERTURA: escribe "AAAA-MM-DD HH:MM" (ej. "2027-01-06 00:00").
      Si la fecha aún no ha llegado, sale una cuenta atrás y no se puede empezar.
      Si lo dejas vacío "", el juego se abre en el momento. */
-  fechaApertura: "",
+  fechaApertura: "2027-01-05 21:30",
 
   mensajeInicio: "Hace muchos años, los Reyes Magos guardaron un secreto que solo podía descubrirse superando diez pruebas."+
   "Este año ha ocurrido algo inesperado: el mapa que conduce al lugar donde se guarda el último regalo ha desaparecido. Melchor,"+
@@ -239,63 +241,58 @@ const CONFIG = {
 
 
 
-     /*#	Sitio	Pista sugerida
-1	Zapato o bota del armario	"Camello que viaja sin pisar la arena, escondido donde guardas lo que pisa la acera."  (calcetines)
-2	Nevera (dentro de la caja de los huevos)	"Aquí hace más frío que en el desierto de noche. Busca donde nacen las tortillas." (bombones)
+     /*
+
 3	Libro favorito	"Mil historias y ninguna como la nuestra. Busca entre páginas."  ()
-4	Maceta o planta	"Melchor dejó algo donde crece lo verde. Mira bajo las hojas."
 5	Lavadora o secadora	"Aquí giran las prendas como estrellas en el cielo. Abre la puerta redonda."
-6	Baño (detrás del espejo o en la caja de pañuelos)	"Mírate bien y verás el camino. Lo que buscas está donde te arreglas."  (foreo)
-7	Cajón de los cubiertos o despensa	"Aquí se guardan tesoros que se comen: oro (azúcar), incienso (canela) y mirra (café)."
-8	Bajo la almohada o en la funda	"Donde terminan los sueños de cada noche, empieza el siguiente regalo."  (tarjeta jury experience)
-9	Árbol de Navidad o belén	"Baltasar vigila desde su rincón del portal. Algo cuelga donde no debería." (rascas)
+
 10	Gran regalo (caja grande en un sitio "imposible": armario del dormitorio, trastero o maletero)	"El último nivel. Sigue la estrella hasta el sitio donde nunca se te ocurriría mirar."
-11 HORNO No soy chimenea, pero si te despistas con la comida, de mí sales negro.  (carbon)
+
 */
 
   pistas: [
-    { titulo: "Nivel 1 · ", texto: "Empecemos... Te toca resolver este acertijo para obtener la contraseña.", password: "ilusion",
-      enigma: { tipo: "acertijo", texto: "Cuanto más me das, más grande me hago, y cuanto más me esperas, más lenta pasa la noche. ¿Qué soy?" },
-      ayuda: "Es algo abstracto,no se compra, ni se puede tocar.", foto: "imagenes/graduada.jpg", recuerdo: "Mi gordita graduándose.",
-      lugar: "Baltasar vigila desde su rincón del portal. Algo cuelga donde no debería.", codigoLugar: "xxxx" }, //
-    { titulo: "Nivel 2 ·", texto: "Descifra el mensaje del Rey de Oriente.", password: "carbon",
+    { titulo: "Nivel 1 ·", texto: "Descifra el mensaje del Rey de Oriente.", password: "carbon",
       enigma: { tipo: "cesar", desplazamiento: 3 },
-      ayuda: "Cada letra está movida 3 puestos en el abecedario.", foto: "imagenes/casaPaula.jpg", recuerdo: "Primera vez que nos quedamos a dormir en casa de tu prima.",
-      lugar: "No soy chimenea, pero si te despistas con la comida, de mí sales negro. ", codigoLugar: "xxxx" },
+      ayuda: "Cada letra está movida 3 puestos en el abecedario.", foto: "imagenes/graduada.jpg", recuerdo: "Mi gordita graduándose.",
+      lugar: "No soy chimenea, pero si te despistas con la comida, de mí sales negro. ", codigoLugar: "1432" },
+    { titulo: "Nivel 2 · ", texto: "Empecemos... Te toca resolver este acertijo para obtener la contraseña.", password: "ilusion",
+      enigma: { tipo: "acertijo", texto: "Cuanto más me das, más grande me hago, y cuanto más me esperas, más lenta pasa la noche. ¿Qué soy?" },
+      ayuda: "Es algo abstracto,no se compra, ni se puede tocar.", foto: "imagenes/casaPaula.jpg", recuerdo: "Primera vez que nos quedamos a dormir en casa de tu prima.",
+      lugar: "Baltasar vigila desde su rincón del salón. Algo cuelga donde no debería.", codigoLugar: "3351" }, 
     { quiz: { pregunta: "¿Cuál es mi color favorito?", opciones: ["Verde", "Negro", "Azul","Morado"], correcta: 2, ayudas: ["Ui... No es ese", "¿Enserio no te sabes mi color favorito?", "Fatal, loli, fatal😢"] },
       titulo: "Nivel 3 ·", texto: "Debes ordenarme si con la respuesta quieres dar.", password: "dromedarios",
       enigma: { tipo: "anagrama" },
       ayuda: "Soy el único de la comitiva que lleva la montaña a cuestas, y sin embargo me confunden con mi primo de dos jorobas.", foto: "imagenes/chispa.jpg", recuerdo: "Queriendo mucho a mi chispita ❤️",
-      lugar: "Escribe aquí la pista para ir al sitio en persona (dónde buscar el regalito).", codigoLugar: "xxxx" },
+      lugar: "Me llaman roca y no soy el bater pero a veces lo uso para asearme.", codigoLugar: "8888" },
     { titulo: "Nivel 4 · ", texto: "Hay una palabra escondida que no está en la lista.¡Encuéntrala!", password: "corona",
       enigma: { tipo: "sopa", palabras: ["ORO", "MIRRA", "INCIENSO"] },
       ayuda: "Es algo físico que llevan todos los reyes magos", foto: "imagenes/playa.jpg", recuerdo: "Disfrutando del postrecito en el cumpleaños de tu hermano.",
-      lugar: "Escribe aquí la pista para ir al sitio en persona (dónde buscar el regalito).", codigoLugar: "xxxx" },
+      lugar: "Los calcetines siempre se pierden, pero yo siempre te encuentro a ti. Mira dónde se esconden ellos..", codigoLugar: "6722" },
     { titulo: "Nivel 5 · ", texto: "Cada número es una letra (A=1, B=2...).", password: "baltasar",
       enigma: { tipo: "numeros" },
-      ayuda: "Escribe aquí una ayuda extra.", foto: "imagenes/playa2.jpg", recuerdo: "Mi pipilastrus en la playita.",
-      lugar: "Escribe aquí la pista para ir al sitio en persona (dónde buscar el regalito).", codigoLugar: "xxxx" },
-    { titulo: "Nivel 6 · ", texto: "Cada símbolo es una letra.", password: "roscon",
+      ayuda: "Si sigues los números tendrás la respuesta.", foto: "imagenes/playa2.jpg", recuerdo: "Mi pipilastrus en la playita.",
+      lugar: "Parece que aquí dentro hace un poco de frío aunque no estoy seguro si más o menos que afuera.", codigoLugar: "9601" },
+    { quiz: { pregunta: "¿Cuál es mi postre favorito?", opciones: ["Brownie", "Tarta de queso", "Helado d'amichi","Tarta de cookies con nutella"], correcta: 3, ayudas: ["ui... casi", "Este es más complicado jejejej"] },
+      titulo: "Nivel 6 · ", texto: "Cada símbolo es una letra.", password: "roscon",
       enigma: { tipo: "simbolos" },
-      quiz: { pregunta: "¿Cuál es mi postre favorito?", opciones: ["Brownie", "Tarta de queso", "Helado d'amichi","Tarta de cookies con nutella"], correcta: 3, ayudas: ["ui... casi", "Este es más complicado jejejej"] },
-      ayuda: "Escribe aquí una ayuda extra.", foto: "imagenes/comida.jpg", recuerdo: "María trifulca con el menú degustación y la mejor compañía.",
-      lugar: "Escribe aquí la pista para ir al sitio en persona (dónde buscar el regalito).", codigoLugar: "xxxx" },
+      ayuda: "Cada símbolo es una letra.", foto: "imagenes/comida.jpg", recuerdo: "María trifulca con el menú degustación y la mejor compañía.",
+      lugar: "Si a tu gemelo quieres ver, mírate bien: el regalo ya te está mirando.", codigoLugar: "1982" },
     { titulo: "Nivel 7 · ", texto: "Traduce el mensaje en Morse.", password: "te quiero mucho",
       enigma: { tipo: "morse" },
-      ayuda: "sentimiento que se expresa con palabras.", foto: "imagenes/boda.jpg", recuerdo: "Boda de Carolina. ¡Me encanta como salimos!",
-      lugar: "Escribe aquí la pista para ir al sitio en persona (dónde buscar el regalito).", codigoLugar: "xxxx" },
+      ayuda: "Sentimiento que se expresa con palabras.", foto: "imagenes/boda.jpg", recuerdo: "Boda de Carolina. ¡Me encanta como salimos!",
+      lugar: "Donde terminan los sueños de cada noche, empieza el siguiente regalo.", codigoLugar: "4355" },
     { titulo: "Nivel 8 · ", texto: "Resuelve el acertijo.", password: "papel",
       enigma: { tipo: "acertijo", texto: "Visto por fuera, soy el abrigo de cada regalo, y me rompes sin piedad para ver lo que escondo. ¿Qué soy?" },
       ayuda: "Es algo que se usa para envolver regalos.", foto: "imagenes/bautizo.jpg", recuerdo: "Bautizo de Davilín. ¡Guapísimos!",
-      lugar: "Escribe aquí la pista para ir al sitio en persona (dónde buscar el regalito).", codigoLugar: "xxxx" },
+      lugar: "Camello que viaja sin pisar la arena, escondido donde guardas lo que pisa la acera.", codigoLugar: "7291" },
     { titulo: "Nivel 9 · ", texto: "¡Es hora de buscar! Encuentra la palabra escondida.", password: "oriente",
       enigma: { tipo: "sopa", palabras: ["CAMELLO", "PAJE", "CARTA", "NIÑOS"] },
       ayuda: "Soy el lugar por donde despierta el sol. Si quieres encontrarme, busca el punto cardinal donde comienza cada amanecer", foto: "imagenes/bodateresa.jpg", recuerdo: "¡Enamorado me tienes!",
-      lugar: "Escribe aquí la pista para ir al sitio en persona (dónde buscar el regalito).", codigoLugar: "xxxx" },
+      lugar: "Aquí giran las prendas como estrellas en el cielo.", codigoLugar: "2894" },
     { titulo: "Nivel 10 · ", texto: "Ordena las letras para una pista donde estará tu regalo.", password: "muérdago",
       enigma: { tipo: "anagrama" },
       ayuda: "Es algo navideño que se cuelga en las puertas.", foto: "imagenes/burbuja.jpg", recuerdo: "Burbujita en ronda, que agusto estuvimos.",
-      lugar: "Piensa un poco, y si conoces esta palabra que has acertado sabrás dónde buscar.", codigoLugar: "xxxx" }
+      lugar: "Piensa un poco, y si conoces esta palabra que has acertado sabrás dónde buscar.", codigoLugar: "0561" }
   ],
 
   jefeFinal: "JEFE FINAL: MELCHOR, GASPAR Y BALTASAR",
@@ -332,7 +329,7 @@ const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLow
 const total = CONFIG.pistas.length;
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const KEY = "gincana-retro-completa";
-let S = { hechas:0, fallos:0, ayudas:0, secreto:false, lugar:false };
+let S = { hechas:0, fallos:0, ayudas:0, secreto:false, lugar:false, creditosVistos:false };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e){}
 S.hechas = Math.min(S.hechas, total);
 const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
@@ -636,7 +633,7 @@ function pintarAlbum(){
 }
 
 function pintarLugar(p, cont){
-  const ultimo = ver === total - 1;
+  const ultimo = p === CONFIG.pistas[total - 1];
   const nota = document.createElement("p");
   nota.className = "e-nota";
   nota.textContent = ultimo ? "Ve al sitio en persona: allí te espera el GRAN REGALO 🎁" : "Ve al sitio en persona: allí te espera un regalito 🎁";
@@ -673,7 +670,10 @@ function pintarDialogo(){
   $("jefe").classList.toggle("oculto", !esJefe);
   if (esJefe){ $("jefeNombre").textContent = CONFIG.jefeFinal; $("jefeVida").style.width = "100%"; }
   if (!actual) return;
-  if (S.lugar) return pintarLugar(p, cont);
+  if (S.lugar){
+    if (ver !== total - 1) pintarLugar(p, cont);
+    return;
+  }
 
   const err = document.createElement("p");
   err.className = "error"; err.setAttribute("role", "alert");
@@ -740,7 +740,8 @@ function acertar(){
     sfx.ok();
     abrirRecuerdo(i, "¡PRUEBA SUPERADA!", "VER PISTA ▶", () => {
       S.lugar = true; guardar(); pintar();
-      $("dialogo").scrollIntoView({ behavior: "smooth", block: "center" });
+      if (ultimo) creditos();
+      else $("dialogo").scrollIntoView({ behavior: "smooth", block: "center" });
     });
   };
   if (ultimo){ $("jefeVida").style.width = "0%"; sfx.golpe(); setTimeout(seguir, reducido ? 0 : 1100); } else seguir();
@@ -750,15 +751,23 @@ function acertar(){
 function continuar(){
   S.hechas++; S.lugar = false; guardar(); fallosNivel = 0; sfx.ok();
   ver = Math.min(S.hechas, total - 1); pintar();
-  if (S.hechas >= total) creditos(); else window.scrollTo({ top: 0, behavior: "smooth" });
+  if (S.hechas >= total) $("final").scrollIntoView({ behavior: "smooth", block: "center" });
+  else window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function pintar(){
   const fin = S.hechas >= total;
+  const regaloPendiente = S.hechas === total - 1 && S.lugar;
   $("monedas").textContent = S.hechas + "/" + total;
   $("nivel").textContent = fin ? "FIN" : S.hechas + 1;
   pintarMapa(); pintarAlbum(); pintarDialogo();
-  $("final").classList.toggle("oculto", !fin);
+  $("dialogo").classList.toggle("oculto", regaloPendiente && ver === total - 1);
+  $("final").classList.toggle("oculto", !fin && !(regaloPendiente && S.creditosVistos));
+  $("fPista").textContent = regaloPendiente ? CONFIG.pistas[total - 1].lugar : "";
+  $("fForm").innerHTML = "";
+  if (regaloPendiente && S.creditosVistos) pintarLugar(CONFIG.pistas[total - 1], $("fForm"));
+  $("medallas").classList.toggle("oculto", !fin);
+  $("bCreditos").classList.toggle("oculto", !fin);
   if (fin){
     const m = ["👑 Corona de oro"];
     if (S.fallos === 0) m.push("🕵️ Detective de Oriente");
@@ -786,7 +795,11 @@ function creditos(){
   r.style.animation = "none"; void r.offsetWidth; r.style.animation = "";
   r.style.animationDuration = Math.max(14, CONFIG.carta.length * 4) + "s";
   $("creditos").classList.remove("oculto");
-  const cerrar = () => { pararMusica(); $("creditos").classList.add("oculto"); r.onanimationend = null; pintar(); $("final").scrollIntoView({ behavior: "smooth", block: "center" }); };
+  const cerrar = () => {
+    pararMusica(); $("creditos").classList.add("oculto"); r.onanimationend = null;
+    if (S.hechas === total - 1 && S.lugar){ S.creditosVistos = true; guardar(); }
+    pintar(); $("final").scrollIntoView({ behavior: "smooth", block: "center" });
+  };
   r.onanimationend = cerrar; $("bSaltar").onclick = () => { sfx.click(); cerrar(); };
 }
 
@@ -824,7 +837,7 @@ $("bSon").onclick = () => {
 $("bCrt").onclick = () => document.body.classList.toggle("crt");
 $("bCreditos").onclick = creditos;
 $("reiniciar").onclick = () => {
-  if (confirm("¿Reiniciar la partida desde el nivel 1?")){ S = { hechas:0, fallos:0, ayudas:0, secreto:false, lugar:false }; quizOk = {}; fallosNivel = 0; ver = 0; guardar(); pintar(); window.scrollTo(0, 0); }
+  if (confirm("¿Reiniciar la partida desde el nivel 1?")){ S = { hechas:0, fallos:0, ayudas:0, secreto:false, lugar:false, creditosVistos:false }; quizOk = {}; fallosNivel = 0; ver = 0; guardar(); pintar(); window.scrollTo(0, 0); }
 };
 
 const apertura = CONFIG.fechaApertura ? new Date(CONFIG.fechaApertura.replace(" ", "T")) : null;
@@ -879,6 +892,7 @@ $("bStart").onclick = () => {
   try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){}
   sfx.ok(); cargarMusica();
   $("intro").classList.add("oculto");
+  if (S.hechas === total - 1 && S.lugar && !S.creditosVistos) creditos();
 };
 
 /* Precarga de fotos: se descargan en segundo plano para que el modal no espere */
