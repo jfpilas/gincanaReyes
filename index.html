@@ -189,12 +189,44 @@
   .perga .par{background:rgba(255,248,220,.6);border-color:#5a3413}
   .perga .par b{color:#a3261b}
   .perga .par i{color:#4a2a0e}
+
+  /* ---------- Cielo vivo: estrellas que titilan, fugaces, caravana y chispas ---------- */
+  .cielo{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  #cieloFondo{position:fixed;z-index:-1}
+  .brilla{position:absolute;width:3px;height:3px;background:#fff;animation:titila 3s steps(4) infinite}
+  .brilla.g{width:5px;height:5px;background:var(--oro)}
+  @keyframes titila{50%{opacity:.1}}
+  .fugaz{position:absolute;width:110px;height:4px;padding:0;border:0;background:linear-gradient(90deg,#fff,var(--oro) 25%,transparent);animation:fugaz 2.4s steps(40) forwards;pointer-events:none}
+  .fugaz::before{content:"";position:absolute;left:-5px;top:-4px;width:12px;height:12px;background:#fff;box-shadow:0 0 10px 3px var(--oro);clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%)}
+  .fugaz.cazable{pointer-events:auto;cursor:pointer}
+  .fugaz.cazable::after{content:"";position:absolute;left:-32px;top:-28px;width:100px;height:60px}   /* zona de toque cómoda para el dedo */
+  @keyframes fugaz{from{transform:rotate(-28deg) translateX(0);opacity:0}12%,75%{opacity:1}to{transform:rotate(-28deg) translateX(calc(-1*var(--viaje)));opacity:0}}
+  .caravana{position:absolute;left:0;display:flex;gap:10px;pointer-events:none;animation:caravana 48s linear infinite}
+  .caravana svg{width:36px;height:29px;animation:paso .7s steps(2) infinite}
+  .caravana svg:nth-child(2){animation-delay:-.25s}.caravana svg:nth-child(3){animation-delay:-.45s}
+  .mapa .caravana{top:calc(81% - 29px)}
+  .intro .caravana{bottom:14px}
+  .intro .caravana svg{width:60px;height:47px}
+  .intro .cielo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;background:repeating-linear-gradient(90deg,#b8863a 0 32px,#a8782f 32px 64px);border-top:4px solid #e2b85c}
+  @keyframes caravana{from{transform:translateX(-220px)}to{transform:translateX(100vw)}}
+  @keyframes paso{50%{transform:translateY(-2px)}}
+  .chispa{position:fixed;width:12px;height:12px;z-index:170;pointer-events:none;clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%);animation:chispa .9s steps(14) forwards}
+  @keyframes chispa{to{transform:translate(var(--dx),var(--dy)) scale(2.2) rotate(180deg);opacity:0}}
+  .modal:not(.oculto) .caja{animation:aparece .3s steps(5)}
+  @keyframes aparece{from{transform:scale(.6);opacity:0}}
+  .toast,.belen,.intro>div{pointer-events:none}
+  .intro .start{pointer-events:auto}   /* el texto de la portada deja pasar el toque a las estrellas; el botón no */
+  @media (max-width:700px){.toast{bottom:92px;width:86vw}}
+  #intro:not(.oculto)~.toast{bottom:16px}
 </style>
 </head>
 <body>
 
+<span class="cielo" id="cieloFondo" aria-hidden="true"></span>
+
 <div class="pantalla intro" id="intro">
   <canvas id="pix" class="oculto" aria-hidden="true"></canvas>
+  <span class="cielo" id="cieloIntro" aria-hidden="true"></span>
   <div>
     <div class="estrella" aria-hidden="true">✦</div>
     <h1 class="pixel" id="iTitulo"></h1>
@@ -261,7 +293,7 @@
   </div>
 </div>
 
-<div class="pantalla creditos oculto" id="creditos"><div class="rodillo" id="rodillo"></div><button class="btn saltar" id="bSaltar" type="button">SALTAR ▶</button></div>
+<div class="pantalla creditos oculto" id="creditos"><span class="cielo" id="cieloCreditos" aria-hidden="true"></span><div class="rodillo" id="rodillo"></div><button class="btn saltar" id="bSaltar" type="button">SALTAR ▶</button></div>
 
 <script>
 /* =====================================================================
@@ -278,7 +310,7 @@ const CONFIG = {
      Si lo dejas vacío "", el juego se abre en el momento.
      PARA PROBARLO NO BORRES LA FECHA: abre el archivo en tu ordenador añadiendo ?abrir al final
      de la dirección (index.html?abrir). En la web publicada ese truco no funciona. */
-  fechaApertura: "2027-01-05 22:00",
+  fechaApertura: "2026-12-31 14:03",
 
   mensajeInicio: [
     "Hace muchos años, los Reyes Magos guardaron un secreto que solo podía descubrirse superando diez pruebas.",
@@ -387,6 +419,25 @@ const CONFIG = {
   musicaInicio: 5,// segundo en el que empieza la canción
 
   mensajeSecreto: "¡Has encontrado el camello secreto! 🐪",
+  /* Al cazar una estrella fugaz (portada o mapa) sale uno de estos mensajes, en orden y sin repetirse
+     hasta haberlos visto todos. Cambia, quita o añade los que quieras (cada uno entre comillas y con coma). */
+  mensajesEstrella: [
+    "🌠 Pide un deseo... el mío ya se cumplió: eres tú.",
+    "✨ De todas las estrellas del cielo, me quedo contigo.",
+    "💛 Los Reyes siguieron una estrella. Yo te sigo a ti.",
+    "🌙 Mi lugar favorito del mundo es a tu lado.",
+    "⭐ Si tuviera que elegir otra vez, te volvería a elegir a ti.",
+    "💫 Contigo hasta los días normales son especiales.",
+    "🎁 Mi mejor regalo no cabe en ninguna caja: eres tú.",
+    "❤️ Te quiero más que ayer y menos que mañana.",
+    "🌟 Tu sonrisa brilla más que la estrella de Oriente.",
+    "🐪 Cruzaría el desierto entero solo por verte sonreír.",
+    "🏡 Mi casa es cualquier sitio donde estés tú.",
+    "🌠 No necesito más deseos. Solo más tiempo contigo.",
+    "👑 Ni el oro, ni el incienso, ni la mirra: tu risa.",
+    "💌 Gracias por hacer mi vida tan bonita.",
+    "♾️ Que nos queden mil noches de Reyes juntos."
+  ],
   mensajeError: "Contraseña incorrecta. ¡Inténtalo otra vez!"
 };
 /* ===================== FIN DE LA ZONA PARA EDITAR ===================== */
@@ -399,7 +450,7 @@ const clave = s => norm(s).replace(/[\s.,;:!¡?¿'"\-]+/g, "");
 const total = CONFIG.pistas.length;
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const KEY = "gincana-retro-completa";
-const partidaNueva = () => ({ hechas:0, fallos:0, ayudas:0, secreto:false, lugar:false, creditosVistos:false, quiz:{} });
+const partidaNueva = () => ({ hechas:0, fallos:0, ayudas:0, secreto:false, lugar:false, creditosVistos:false, estrella:false, cazadas:0, quiz:{} });
 let S = partidaNueva();
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e){}
 S.hechas = Math.min(S.hechas, total);
@@ -577,6 +628,62 @@ function sprite(ropa, pelo){
 }
 const pareja = `<div class="pareja">${sprite(CONFIG.jugadores.el, "#4a2f1b")}${sprite(CONFIG.jugadores.ella, "#c0762b")}</div>`;
 
+/* ---------- Cielo vivo ---------- */
+function camello(capa){
+  const m = ["....C.C.......","....CCC.......","....SSS.......","....RRR....MM.","...RRRRR...MMM","..MRRRRRM..MM.",".MMMMMMMMM.MM.","M.MMMMMMMMMMM.","..MMMMMMMMMM..","..M.M...M.M...","..M.M...M.M..."];
+  const c = { C: "#fcd23a", S: "#f5c28b", R: capa, M: "#d9a066" };
+  let r = "";
+  m.forEach((f, y) => [...f].forEach((ch, x) => { if (c[ch]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c[ch]}"/>`; }));
+  return `<svg viewBox="0 0 14 11" shape-rendering="crispEdges">${r}</svg>`;
+}
+const TRES_REYES = ["#e4412d", "#3aa655", "#9b59b6"].map(camello).join("");
+// el retraso negativo hace que la caravana siga por donde iba aunque se repinte el mapa
+const caravana = () => `<div class="caravana" aria-hidden="true" style="animation-delay:-${Date.now() % 48000}ms">${TRES_REYES}</div>`;
+function titilantes(n, alto = 100){
+  const r = azar(n);   // siempre las mismas posiciones
+  return Array.from({ length: n }, (_, i) => `<i class="brilla${i % 4 ? "" : " g"}" style="left:${(r() * 98).toFixed(1)}%;top:${(r() * alto).toFixed(1)}%;animation-delay:-${(r() * 3).toFixed(1)}s;animation-duration:${(2 + r() * 3).toFixed(1)}s"></i>`).join("");
+}
+function chispas(el){
+  if (reducido || !el) return;
+  const q = el.getBoundingClientRect(), col = ["#fcd23a", "#fff", "#e4412d", "#a9d4ff"];
+  for (let i = 0; i < 18; i++){
+    const c = document.createElement("i"), a = i / 18 * Math.PI * 2, d = 70 + Math.random() * 90;
+    c.className = "chispa"; c.style.background = col[i % 4];
+    c.style.left = q.left + q.width / 2 + "px"; c.style.top = q.top + q.height / 2 + "px";
+    c.style.setProperty("--dx", Math.cos(a) * d + "px"); c.style.setProperty("--dy", Math.sin(a) * d + "px");
+    c.onanimationend = () => c.remove(); document.body.append(c);
+  }
+}
+function fugaz(donde, cazable){
+  const e = document.createElement("i"), w = donde.clientWidth;
+  e.className = "fugaz" + (cazable ? " cazable" : "");
+  e.style.left = 45 + Math.random() * 50 + "%"; e.style.top = Math.random() * (cazable ? 28 : 45) + "%";
+  e.style.setProperty("--viaje", Math.min(700, w * .85) + "px");
+  e.onanimationend = () => e.remove();
+  if (cazable){
+    e.onpointerdown = () => {
+      chispas(e); e.remove(); sfx.ok();
+      const frases = CONFIG.mensajesEstrella;
+      if (frases.length) toast(frases[S.cazadas % frases.length]);
+      const primera = !S.estrella;
+      S.cazadas++; S.estrella = true; guardar();
+      if (primera && S.hechas >= total) pintar();   // aparece la medalla
+    };
+    const ruta = donde.querySelector(".ruta");
+    if (ruta) ruta.after(e); else donde.append(e);   // por detrás de los niveles, para no tapar sus botones
+  } else donde.append(e);
+}
+function cicloCielo(){
+  const visible = id => !$(id).classList.contains("oculto");
+  let espera = 3500 + Math.random() * 3500;
+  if (!document.hidden){
+    if (visible("creditos")){ fugaz($("cieloCreditos")); espera = 700; }
+    else if (visible("intro")){ fugaz($("cieloIntro"), true); espera = 1800; }
+    else if (!visible("modal")){ if ($("mapa").offsetHeight) fugaz($("mapa"), true); fugaz($("cieloFondo")); }
+  }
+  setTimeout(cicloCielo, espera);
+}
+
 /* ---------- Escritura tipo máquina ---------- */
 function escribir(el, texto){
   clearInterval(timer);
@@ -675,7 +782,7 @@ function sopa(e, pass, box){
       const es = hit === sec;
       celdas.forEach(b => b.classList.add(es ? "sec" : "ok"));
       const i = ps.indexOf(hit); if (i >= 0 && !es) spans[i].classList.add("h");
-      sfx.ok(); if (es) aviso.textContent = "¡Has encontrado la palabra secreta! Escríbela abajo.";
+      sfx.ok(); if (es) chispas(celdas[Math.floor(celdas.length / 2)]); if (es) aviso.textContent = "¡Has encontrado la palabra secreta! Escríbela abajo.";
     } else tono(220, .1, "sawtooth");
     pinta();
   }
@@ -692,7 +799,8 @@ function pintarMapa(){
   mapa.innerHTML = `<svg class="ruta" viewBox="0 0 100 460" preserveAspectRatio="none" aria-hidden="true">
     <path class="duna" d="M0 370 Q30 335 60 365 T100 355 V460 H0Z"/><path class="duna d2" d="M0 440 Q40 400 70 438 T100 428 V460 H0Z"/>
     <polyline class="camino" points="${linea(total + 1)}"/><polyline class="andado" points="${linea(n + 1)}"/></svg>
-    <div class="belen" style="--luz:${n / total}" aria-label="Belén"><b>✦</b><span>🛖</span></div>`;
+    <div class="belen" style="--luz:${n / total}" aria-label="Belén"><b>✦</b><span>🛖</span></div>` + caravana();
+  mapa.querySelector(".ruta").insertAdjacentHTML("beforebegin", titilantes(16, 60));
   for (let i = 0; i < total; i++){
     const estado = i < S.hechas ? "hecho" : i === S.hechas ? "actual" : "bloqueado";
     const b = document.createElement("button");
@@ -833,6 +941,7 @@ function pintarDialogo(){
 /* Contraseña correcta -> se revela la foto y la pista física */
 function acertar(){
   if (S.lugar) return;                        // doble pulsación
+  chispas(document.querySelector("#dForm form .btn"));
   S.lugar = true; guardar();                  // ya, por si se cierra o recarga con la foto abierta
   const i = S.hechas, ultimo = i === total - 1;
   const seguir = () => {
@@ -847,6 +956,7 @@ function acertar(){
 
 /* Ya ha encontrado el regalito del sitio -> siguiente prueba (o final) */
 function continuar(){
+  chispas(document.querySelector("#dForm .btn, #fForm .btn"));
   S.hechas++; S.lugar = false; guardar(); fallosNivel = 0; sfx.ok();
   ver = Math.min(S.hechas, total - 1);
   vista("mapa"); pintar();
@@ -920,6 +1030,7 @@ function pintar(){
     const m = ["👑 Corona de oro"];
     if (S.fallos === 0) m.push("🕵️ Detective de Oriente");
     if (S.ayudas === 0) m.push("🧠 Sin trampas");
+    if (S.estrella) m.push("🌠 Cazaestrellas");
     if (S.secreto) m.push("🗝️ Explorador secreto");
     $("medallas").innerHTML = m.map(x => `<span>${x}</span>`).join("");
   }
@@ -953,6 +1064,7 @@ function creditos(){
 
 /* ---------- Secretos ---------- */
 function toast(msg){
+  document.querySelectorAll(".toast").forEach(x => x.remove());   // que no se amontonen
   const t = document.createElement("div"); t.className = "caja toast"; t.textContent = msg;
   document.body.append(t); setTimeout(() => t.remove(), 6000);
 }
@@ -1054,6 +1166,11 @@ $("bStart").onclick = () => {
   sfx.ok(); cargarMusica();
   $("intro").classList.add("oculto");
 };
+
+$("cieloFondo").innerHTML = titilantes(26);
+$("cieloCreditos").innerHTML = titilantes(30);
+$("cieloIntro").innerHTML = titilantes(28, 90) + caravana();
+if (!reducido) setTimeout(cicloCielo, 900);
 
 /* Precarga de fotos: se descargan en segundo plano para que el modal no espere */
 const cacheFotos = CONFIG.pistas.map((_, i) => { const im = new Image(); im.src = fotoSrc(i); return im; });
