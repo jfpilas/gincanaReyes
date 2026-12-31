@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noimageindex">
+<meta name="theme-color" content="#0a1038">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a1038'/%3E%3Cpath d='M16 3l3 10 10 3-10 3-3 10-3-10-10-3 10-3z' fill='%23fcd23a'/%3E%3C/svg%3E">
 <title>La gincana de los Reyes Magos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
@@ -161,6 +164,20 @@
     .intro .msg{font-size:min(28px,3.8vh);margin-bottom:2vh}
     .intro .estrella{font-size:min(56px,7vh)}
   }
+  .codigo span{display:inline-block;margin:0 .04em;letter-spacing:.06em}
+  .codigo.morse span{margin:0 .3em}
+  .final .win{font-size:clamp(15px,5.6vw,30px)}   /* .final p la dejaba fija en 28px y se salía en el móvil */
+  @media (max-width:700px){
+    .rejilla{grid-template-columns:repeat(2,1fr);gap:12px}
+    .foto{font-size:24px}
+    #dForm form .btn,#fForm form .btn{flex:1 1 100%}
+    .mini{min-width:44px;min-height:40px}
+  }
+  @media (max-width:360px){
+    .hud{gap:6px;padding:8px;font-size:8px}
+    .mini{min-width:36px;padding:2px 5px}
+    #bCrt{display:none}
+  }
   .plano{display:block;width:100%;max-height:52vh;margin:0 auto;font-family:'VT323',monospace}
   .equis{animation:parp 1s steps(1) infinite}
   .pergamino,.perga .tabla{position:relative;margin:22px 0;padding:14px 10px;color:#4a2a0e;
@@ -189,10 +206,10 @@
 
 <div class="juego">
   <div class="caja hud pixel">
-    <span>JUGADORES<br><b id="jugador"></b></span>
+    <span>JUEGA<br><b id="jugador"></b></span>
     <span>REGALOS<br><b><i class="moneda"></i><span id="monedas"></span></b></span>
     <span>NIVEL<br><b id="nivel"></b></span>
-    <span><button class="mini" id="bSon" type="button" aria-label="Sonido">🔊</button> <button class="mini" id="bCrt" type="button">CRT</button></span>
+    <span><button class="mini" id="bSon" type="button" aria-label="Sonido" aria-pressed="true">🔊</button> <button class="mini" id="bCrt" type="button">CRT</button></span>
   </div>
 
   <div class="estrella" aria-hidden="true">✦</div>
@@ -235,7 +252,7 @@
   <button type="button" data-v="album">ÁLBUM</button>
 </nav>
 
-<div class="pantalla modal oculto" id="modal" role="dialog" aria-modal="true">
+<div class="pantalla modal oculto" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitulo">
   <div class="caja">
     <h2 class="pixel" id="mTitulo"></h2>
     <canvas id="mCanvas" width="320" height="220"></canvas>
@@ -258,8 +275,10 @@ const CONFIG = {
 
   /* FECHA DE APERTURA: escribe "AAAA-MM-DD HH:MM" (ej. "2027-01-06 00:00").
      Si la fecha aún no ha llegado, sale una cuenta atrás y no se puede empezar.
-     Si lo dejas vacío "", el juego se abre en el momento. */
-  fechaApertura: "2027-01-05 22:00:00",
+     Si lo dejas vacío "", el juego se abre en el momento.
+     PARA PROBARLO NO BORRES LA FECHA: abre el archivo en tu ordenador añadiendo ?abrir al final
+     de la dirección (index.html?abrir). En la web publicada ese truco no funciona. */
+  fechaApertura: "",
 
   mensajeInicio: [
     "Hace muchos años, los Reyes Magos guardaron un secreto que solo podía descubrirse superando diez pruebas.",
@@ -367,7 +386,7 @@ const CONFIG = {
   musicaCreditos: "audio/correcta.mp3",   // archivo de la carpeta audio que suena en los créditos ("" = sin música)
   musicaInicio: 5,// segundo en el que empieza la canción
 
-  mensajeSecreto: "¡Has encontrado el camello secreto! 🐪 (escribe aquí tu mensaje sorpresa)",
+  mensajeSecreto: "¡Has encontrado el camello secreto! 🐪",
   mensajeError: "Contraseña incorrecta. ¡Inténtalo otra vez!"
 };
 /* ===================== FIN DE LA ZONA PARA EDITAR ===================== */
@@ -375,19 +394,23 @@ const CONFIG = {
 const $ = id => document.getElementById(id);
 // ignora acentos, mayúsculas y espacios de los extremos, pero la Ñ NO es lo mismo que la N
 const norm = s => s.normalize("NFC").toLowerCase().split("ñ").map(t => t.normalize("NFD").replace(/[\u0300-\u036f]/g,"")).join("ñ").trim();
+// para comparar respuestas: además ignora espacios y signos ("tequieromucho" = "¡Te quiero mucho!")
+const clave = s => norm(s).replace(/[\s.,;:!¡?¿'"\-]+/g, "");
 const total = CONFIG.pistas.length;
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const KEY = "gincana-retro-completa";
-let S = { hechas:0, fallos:0, ayudas:0, secreto:false, lugar:false, creditosVistos:false };
+const partidaNueva = () => ({ hechas:0, fallos:0, ayudas:0, secreto:false, lugar:false, creditosVistos:false, quiz:{} });
+let S = partidaNueva();
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e){}
 S.hechas = Math.min(S.hechas, total);
 const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
-let ver = Math.min(S.hechas, total - 1), timer = null, fallosNivel = 0, quizOk = {};
+let ver = Math.min(S.hechas, total - 1), timer = null, fallosNivel = 0;
 
 /* ---------- Sonido (8 bits, sin archivos) ---------- */
 let ac = null, sonido = true;
 function tono(f, d, tipo = "square", delay = 0, v = .07){
   if (!sonido || !ac) return;
+  if (ac.state !== "running") ac.resume().catch(() => {});   // el móvil lo suspende al bloquear la pantalla
   const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + delay;
   o.type = tipo; o.frequency.value = f;
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
@@ -403,6 +426,7 @@ const sfx = {
 
 /* ---------- Música de los créditos (archivo de la carpeta audio) ---------- */
 let musica = null, musicaFade = null;
+let musicaSonando = false, musicaTurno = 0;   // sonando = se oye de verdad (no la precarga en silencio)
 function cargarMusica(){
   if (!CONFIG.musicaCreditos || musica) return;
 
@@ -427,6 +451,7 @@ function cargarMusica(){
 async function sonarMusica(){
    if (!musica || !sonido) return;
   clearInterval(musicaFade);
+  const turno = ++musicaTurno;
 
   try {
     // Espera a que el navegador conozca la duración del archivo.
@@ -462,10 +487,13 @@ async function sonarMusica(){
       });
     }
 
+    if (turno !== musicaTurno) return;        // se saltaron los créditos mientras cargaba
+
     // A partir de aquí comienza a escucharse desde el segundo indicado.
     musica.loop = false;
     musica.volume = .7;
-    musica.muted = false;
+    musicaSonando = true;
+    musica.muted = !sonido;
 
     if (musica.paused) {
       await musica.play();
@@ -478,9 +506,12 @@ async function sonarMusica(){
 function pararMusica(){
   if (!musica) return;
   clearInterval(musicaFade);
+  musicaTurno++; musicaSonando = false;
+  // Se cuentan pasos en vez de mirar el volumen: en iPhone musica.volume siempre vale 1
+  let pasos = 8;
   musicaFade = setInterval(() => {
-    if (musica.volume <= .08){ clearInterval(musicaFade); musica.pause(); musica.volume = .7; }
-    else musica.volume = Math.max(0, musica.volume - .07);
+    if (--pasos <= 0){ clearInterval(musicaFade); musica.pause(); musica.volume = .7; }
+    else musica.volume = .7 * pasos / 8;
   }, 120);
 }
 
@@ -529,9 +560,10 @@ function abrirRecuerdo(i, titulo, boton, alCerrar){
   $("mTitulo").textContent = titulo;
   $("mTexto").textContent = CONFIG.pistas[i].recuerdo;
   $("mBtn").textContent = boton;
+  const foco = document.activeElement;
   $("modal").classList.remove("oculto");
   revelar($("mCanvas"), fotoSrc(i));
-  $("mBtn").onclick = () => { sfx.click(); $("modal").classList.add("oculto"); alCerrar && alCerrar(); };
+  $("mBtn").onclick = () => { sfx.click(); $("modal").classList.add("oculto"); revToken++; if (foco && foco.isConnected) foco.focus({ preventScroll: true }); alCerrar && alCerrar(); };
   $("mBtn").focus();
 }
 
@@ -571,7 +603,8 @@ function pintarEnigma(e, pass){
   const tabla = pares => e.mostrarTabla === false
     ? `<p class="e-nota">${e.nota || "La tabla de equivalencias te la he dejado en papel."}</p>`
     : `<details class="perga"><summary>📜 Ver pergamino de claves</summary><div class="tabla">${pares.map(([a, b]) => `<span class="par"><b>${a}</b><i>${b}</i></span>`).join("")}</div></details>`;
-  const msg = f => `<p class="codigo">${[...w].map(f).join(e.tipo === "morse" ? "   " : e.tipo === "numeros" ? " - " : " ")}</p>`;
+  // cada letra va en su propio bloque para que un código nunca se parta al cambiar de línea
+  const msg = f => `<p class="codigo ${e.tipo}">${[...w].map(c => `<span>${f(c)}</span>`).join(" ")}</p>`;
   let h = "";
   if (e.tipo === "acertijo") h = cab("ACERTIJO") + `<p class="e-riddle">${e.texto}</p>`;
   else if (e.tipo === "anagrama"){
@@ -581,7 +614,7 @@ function pintarEnigma(e, pass){
     h = cab("ORDENA LAS LETRAS") + `<p class="codigo">${a.join(" ")}</p>`;
   }
   else if (e.tipo === "cesar") h = cab("MENSAJE EN CLAVE · CÉSAR +" + k) + msg(c => ABC[(ABC.indexOf(c) + k) % 26]) + tabla(abc.map((c, i) => [ABC[(i + k) % 26], c]));
-  else if (e.tipo === "numeros") h = cab("CÓDIGO NUMÉRICO") + msg(c => ABC.indexOf(c) + 1) + tabla(abc.map((c, i) => [i + 1, c]));
+  else if (e.tipo === "numeros") h = cab("CÓDIGO NUMÉRICO") + msg(c => `[${ABC.indexOf(c) + 1}]`) + tabla(abc.map((c, i) => [i + 1, c]));
   else if (e.tipo === "morse") h = cab("CÓDIGO MORSE") + msg(c => MORSE[ABC.indexOf(c)]) + tabla(abc.map((c, i) => [MORSE[i], c]));
   else if (e.tipo === "simbolos") h = cab("ESCRITURA SECRETA") + msg(c => SIMB[ABC.indexOf(c)]) + tabla(abc.map((c, i) => [SIMB[i], c]));
   else if (e.tipo === "sopa"){
@@ -703,10 +736,11 @@ function pintarLugar(p, cont){
   const err = document.createElement("p"); err.className = "error"; err.setAttribute("role", "alert");
   if (p.codigoLugar){
     const f = document.createElement("form"); f.autocomplete = "off";
-    f.innerHTML = '<input type="text" aria-label="Código encontrado en el sitio" placeholder="CÓDIGO DEL SITIO" required><button class="btn" type="submit">CONTINUAR</button>';
+    f.innerHTML = '<input type="text" aria-label="Código encontrado en el sitio" placeholder="CÓDIGO DEL SITIO" autocapitalize="off" autocorrect="off" spellcheck="false" required><button class="btn" type="submit">CONTINUAR</button>';
+    if (/^\d+$/.test(p.codigoLugar)) f.querySelector("input").inputMode = "numeric";   // teclado de números en el móvil
     f.onsubmit = e => {
       e.preventDefault();
-      if (norm(f.querySelector("input").value) === norm(p.codigoLugar)) continuar();
+      if (clave(f.querySelector("input").value) === clave(p.codigoLugar)) continuar();
       else { sfx.mal(); err.textContent = "Ese no es el código del sitio. ¡Mira bien!"; }
     };
     cont.append(f, err);
@@ -722,7 +756,7 @@ function pintarDialogo(){
   const p = CONFIG.pistas[ver], cont = $("dForm");
   const actual = ver === S.hechas && S.hechas < total;
   const mostrarLugar = ver < S.hechas || (actual && S.lugar);
-  const quizPendiente = actual && !S.lugar && p.quiz && !quizOk[ver];
+  const quizPendiente = actual && !S.lugar && p.quiz && !S.quiz[ver];
   $("dTitulo").textContent = (mostrarLugar ? "📍 PISTA FÍSICA · " : "") + p.titulo;
   $("dTitulo").classList.toggle("oculto", !!quizPendiente);
   $("dTexto").classList.toggle("oculto", !!quizPendiente);
@@ -757,9 +791,9 @@ function pintarDialogo(){
     cont.append(b);
   };
 
-  if (p.enigma && !(p.quiz && !quizOk[ver])) pintarEnigma(p.enigma, p.password);
+  if (p.enigma && !(p.quiz && !S.quiz[ver])) pintarEnigma(p.enigma, p.password);
 
-  if (p.quiz && !quizOk[ver]){
+  if (p.quiz && !S.quiz[ver]){
     const q = document.createElement("div");
     q.innerHTML = `<p class="pixel" style="font-size:11px;line-height:1.8;margin:16px 0 0;color:var(--oro)">MINIJUEGO: ${p.quiz.pregunta}</p>`;
     const ops = document.createElement("div"); ops.className = "opciones";
@@ -768,9 +802,10 @@ function pintarDialogo(){
       const b = document.createElement("button");
       b.type = "button"; b.className = "btn"; b.textContent = o;
       b.onclick = () => {
-        if (k === p.quiz.correcta){ sfx.ok(); quizOk[ver] = true; pintarDialogo(); return; }
+        if (k === p.quiz.correcta){ sfx.ok(); S.quiz[ver] = true; guardar(); pintarDialogo(); return; }
         mal("Respuesta incorrecta. ¡Piénsalo mejor!", true);
         const ayudas = p.quiz.ayudas;
+        if (!ayudas || !ayudas.length) return;
         let a = q.querySelector(".ayuda");
         if (!a){
           S.ayudas++; guardar();
@@ -786,10 +821,10 @@ function pintarDialogo(){
 
   const f = document.createElement("form");
   f.autocomplete = "off";
-  f.innerHTML = `<input type="text" aria-label="Contraseña del ${p.titulo.toLowerCase()}" placeholder="CONTRASEÑA" required><button class="btn" type="submit">COMPROBAR</button>`;
+  f.innerHTML = `<input type="text" aria-label="Contraseña del ${p.titulo.toLowerCase()}" placeholder="CONTRASEÑA" autocapitalize="off" autocorrect="off" spellcheck="false" required><button class="btn" type="submit">COMPROBAR</button>`;
   f.onsubmit = e => {
     e.preventDefault();
-    if (norm(f.querySelector("input").value) === norm(p.password)) acertar(); else mal(CONFIG.mensajeError);
+    if (clave(f.querySelector("input").value) === clave(p.password)) acertar(); else mal(CONFIG.mensajeError);
   };
   cont.append(f, err);
   if (fallosNivel >= 3) botonAyuda();
@@ -797,11 +832,13 @@ function pintarDialogo(){
 
 /* Contraseña correcta -> se revela la foto y la pista física */
 function acertar(){
+  if (S.lugar) return;                        // doble pulsación
+  S.lugar = true; guardar();                  // ya, por si se cierra o recarga con la foto abierta
   const i = S.hechas, ultimo = i === total - 1;
   const seguir = () => {
     sfx.ok();
     abrirRecuerdo(i, "¡PRUEBA SUPERADA!", "VER PISTA ▶", () => {
-      S.lugar = true; guardar(); pintar();
+      pintar();
       $(ultimo ? "final" : "dialogo").scrollIntoView({ behavior: "smooth", block: "center" });
     });
   };
@@ -811,15 +848,18 @@ function acertar(){
 /* Ya ha encontrado el regalito del sitio -> siguiente prueba (o final) */
 function continuar(){
   S.hechas++; S.lugar = false; guardar(); fallosNivel = 0; sfx.ok();
-  ver = Math.min(S.hechas, total - 1); pintar();
-  vista("mapa");
-  {
-    pintarMapa();
-    // medio segundo de espera + 1,6 s de paseo + un momento para verlos llegar
-    pasoAuto = setTimeout(() => { vista("prueba"); pintarDialogo(); if (S.hechas >= total) creditos(); }, S.hechas < total ? 2700 : 3600);
-  }
+  ver = Math.min(S.hechas, total - 1);
+  vista("mapa"); pintar();
+  // medio segundo de espera + 1,6 s de paseo + un momento para verlos llegar
+  pasoAuto = setTimeout(() => {
+    if (S.hechas >= total) creditos();
+    else if (enMovil()){ vista("prueba"); pintarDialogo(); }
+    // en escritorio el enigma ya está a la vista: no se repinta para no borrar lo que esté escribiendo
+    else $("dialogo").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, S.hechas < total ? 2700 : 3600);
 }
 
+const enMovil = () => matchMedia("(max-width:700px)").matches;
 var pasoAuto;
 function vista(v){
   clearTimeout(pasoAuto);
@@ -827,7 +867,7 @@ function vista(v){
   document.querySelectorAll(".pestanas button").forEach(b => b.setAttribute("aria-current", b.dataset.v === v));
   window.scrollTo(0, 0);
 }
-document.querySelectorAll(".pestanas button").forEach(b => b.onclick = () => { sfx.click(); vista(b.dataset.v); if (b.dataset.v === "mapa") pintarMapa(); });
+document.querySelectorAll(".pestanas button").forEach(b => b.onclick = () => { sfx.click(); vista(b.dataset.v); if (b.dataset.v === "mapa") pintarMapa(); if (b.dataset.v === "prueba" && S.hechas >= total && !S.creditosVistos) creditos(); });
 vista("mapa");
 
 function planoCasa(){
@@ -840,7 +880,7 @@ function planoCasa(){
     cocina:[190,242,220,195,"COCINA","rgba(120,75,30,.10)"], cochera:[128,437,292,68,"COCHERA","rgba(120,75,30,.10)"],
     escalera:[132,437,62,32,"","rgba(120,75,30,.10)"]
   };
-  const txt = (x, y, t, extra = "") => `<text x="${x}" y="${y}" text-anchor="middle" font-size="18" fill="#4a2a0e" ${extra}>${t}</text>`;
+  const txt = (x, y, t, extra = "") => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${t.length > 14 && x < 100 ? 15 : 18}" fill="#4a2a0e" ${extra}>${t}</text>`;
   let s = Object.entries(Z).map(([id, [x, y, w, al, n, c]]) =>
     `<rect x="${x}" y="${y}" width="${w}" height="${al}" fill="${c}" stroke="#5a3413" stroke-width="4"/>` +
     (id === "pasillo" ? txt(x + w / 2, 330, n, `transform="rotate(-90 ${x + w / 2} 330)"`) : n ? txt(x + w / 2, y + al / 2 + (id === "salon" ? -22 : 7), n) : "")).join("");
@@ -850,7 +890,10 @@ function planoCasa(){
   s += `<g fill="#b8894a" stroke="#5a3413" stroke-width="3"><rect x="232" y="200" width="112" height="16"/><rect x="232" y="216" width="20" height="18"/></g>`; // sofá
   s += `<path d="M305 104h65" stroke="#5a3413" stroke-width="4" stroke-dasharray="14 8"/>` + txt(337, 20, "▼ ENTRADA");
   const [x, y, w, al] = Z[CONFIG.escondite] || Z.cochera;
-  const cx = x + w / 2 + (al <= 80 && w > 200 ? w * .32 : 0), cy = y + al / 2 + (al > 80 ? 30 : 0)-50;
+  // la X va encima del nombre de la habitación, siempre dentro de ella
+  const id = Z[CONFIG.escondite] ? CONFIG.escondite : "cochera";
+  const cx = id === "salon" ? x + w - 25 : id === "cochera" ? x + w * .82 : x + w / 2;
+  const cy = y + al / 2 + (["salon", "cochera", "escalera"].includes(id) ? 0 : id === "habitacion" ? -13 : -26);
   s += `<g class="equis"><path d="M${cx-15} ${cy-15}l30 30M${cx+15} ${cy-15}l-30 30" stroke="#f3dfae" stroke-width="14"/><path d="M${cx-15} ${cy-15}l30 30M${cx+15} ${cy-15}l-30 30" stroke="#ff3b30" stroke-width="8"/></g>`;
   return `<div class="pergamino"><svg class="plano" viewBox="0 0 430 512" role="img" aria-label="Plano de casa con una X donde está el regalo">${s}</svg></div>`;
 }
@@ -894,12 +937,13 @@ function confeti(){
   }
 }
 function creditos(){
+  vista("prueba"); S.creditosVistos = true; guardar();
   sfx.win(); confeti(); sonarMusica();
   const r = $("rodillo");
   r.innerHTML = CONFIG.carta.map(l => l.startsWith("#") ? `<h3>${l.slice(1)}</h3>` : `<p>${l}</p>`).join("") + "<h3>♥</h3>";
   r.style.animation = "none"; void r.offsetWidth; r.style.animation = "";
   r.style.animationDuration = Math.max(14, CONFIG.carta.length * 4) + "s";
-  $("creditos").classList.remove("oculto");
+  $("creditos").classList.remove("oculto"); $("bSaltar").focus();
   const cerrar = () => {
     pararMusica(); $("creditos").classList.add("oculto"); r.onanimationend = null;
     pintar(); $("final").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -916,6 +960,13 @@ function secreto(){
   if (!S.secreto){ S.secreto = true; guardar(); pintar(); }
   sfx.win(); confeti(); toast(CONFIG.mensajeSecreto);
 }
+// Ventanas: Escape cierra y el tabulador no se escapa al juego de detrás (solo tienen un botón)
+addEventListener("keydown", e => {
+  const b = !$("creditos").classList.contains("oculto") ? $("bSaltar") : !$("modal").classList.contains("oculto") ? $("mBtn") : null;
+  if (!b) return;
+  if (e.key === "Escape") b.click();
+  else if (e.key === "Tab"){ e.preventDefault(); b.focus(); }
+});
 const konami = ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"];
 let teclas = [];
 addEventListener("keydown", e => {
@@ -937,16 +988,18 @@ $("fTexto").textContent = CONFIG.regalo.texto;
 
 $("bSon").onclick = () => {
   sonido = !sonido; $("bSon").textContent = sonido ? "🔊" : "🔇";
-  if (musica) musica.muted = !sonido;
+  $("bSon").setAttribute("aria-pressed", sonido);
+  if (musica) musica.muted = !sonido || !musicaSonando;
 };
 $("bCrt").onclick = () => document.body.classList.toggle("crt");
 $("bCreditos").onclick = creditos;
 $("reiniciar").onclick = () => {
-  if (confirm("¿Reiniciar la partida desde el nivel 1?")){ S = { hechas:0, fallos:0, ayudas:0, secreto:false, lugar:false, creditosVistos:false }; quizOk = {}; fallosNivel = 0; ver = 0; guardar(); pintar(); window.scrollTo(0, 0); }
+  if (confirm("¿Reiniciar la partida desde el nivel 1?")){ S = partidaNueva(); fallosNivel = 0; ver = 0; guardar(); vista("mapa"); pintar(); }
 };
 
 const apertura = CONFIG.fechaApertura ? new Date(CONFIG.fechaApertura.replace(" ", "T")) : null;
-const bloqueado = () => apertura && !isNaN(apertura) && Date.now() < apertura.getTime();
+const enPruebas = /[?&]abrir\b/.test(location.search) && (location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname));
+const bloqueado = () => !enPruebas && apertura && !isNaN(apertura) && Date.now() < apertura.getTime();
 const pix = $("pix"), pctx = pix.getContext("2d");
 let pixTimer = null;
 function pintarPixeles(w){
